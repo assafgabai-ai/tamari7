@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-8DIpUAZujzmapfZNhAIFVPCY/wX/YTJeJUF5XFLfMTA='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-L+D5Vz3xZVbGQfNmzzuI3purHYhzCalAOBW+MbJSyF4='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול תוכן | תמריבוט</title>
@@ -509,8 +509,15 @@ footer span { color: var(--text); }
 .wrong p { flex: 0 0 100%; margin: 0; }
 .wrong small { flex: 0 0 100%; color: var(--muted); font-size: 12px; }
 .wrong button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
-.wrong .report { flex: 0 0 100%; border-color: var(--send); border-radius: 12px; background: none; }
+.wrong .report { flex: 0 0 100%; border-color: var(--send-button); border-radius: 12px; background: none; }
 .wrong button:active { background: var(--send-button); }
+
+/* The X that empties the search; its place is kept so the text does not jump. */
+.composer:has(.clear) { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+.clear { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.clear:disabled { visibility: hidden; }
+.clear:active { background: var(--send-button); color: var(--text); }
 </style>
 </head>
 <body>
@@ -1037,9 +1044,11 @@ function verify() { if (token) api('me').catch(() => {}); }
 
 function login(message) {
   if (token) return; // Forward after signing in changes nothing.
-  const code = el('input', { id: 'code', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, maxLength: 64, required: true });
+  // Its own user name keeps this password apart from the residents' one in the browser.
+  const user = el('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'ניהול', hidden: true });
+  const code = el('input', { id: 'code', name: 'password', type: 'password', autocomplete: 'current-password', autocapitalize: 'off', spellcheck: false, maxLength: 64, required: true });
   const enter = el('button', { type: 'submit', textContent: 'כניסה', className: 'enter' });
-  const form = el('form', { className: 'login-form' }, el('label', { htmlFor: 'code', textContent: 'הקוד האישי שלך' }), code, enter, message && note(message, 'bad'));
+  const form = el('form', { className: 'login-form' }, el('label', { htmlFor: 'code', textContent: 'הקוד האישי שלך' }), user, code, enter, message && note(message, 'bad'));
   revealable(code);
   form.onsubmit = async event => {
     event.preventDefault();

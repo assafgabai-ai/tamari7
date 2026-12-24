@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-OeMnj10/hkzaehIYsyx5uiLco6aQppnxT5+0XyGzktg='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-YJUH1EE8vvCUQ+RpmRIwGGS9iVaiJbDbErwWxcC79qQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>מידע ונהלים בבניין</title>
@@ -509,21 +509,28 @@ footer span { color: var(--text); }
 .wrong p { flex: 0 0 100%; margin: 0; }
 .wrong small { flex: 0 0 100%; color: var(--muted); font-size: 12px; }
 .wrong button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
-.wrong .report { flex: 0 0 100%; border-color: var(--send); border-radius: 12px; background: none; }
+.wrong .report { flex: 0 0 100%; border-color: var(--send-button); border-radius: 12px; background: none; }
 .wrong button:active { background: var(--send-button); }
+
+/* The X that empties the search; its place is kept so the text does not jump. */
+.composer:has(.clear) { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+.clear { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.clear:disabled { visibility: hidden; }
+.clear:active { background: var(--send-button); color: var(--text); }
 </style>
 </head>
 <body>
   <main class="shell">
     <header class="topbar"><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>מידע ונהלים בבניין</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button></header>
     <section id="login" aria-labelledby="login-title">
-      <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input id="access-code" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p></form>
+      <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input type="text" name="username" autocomplete="username" value="דיירים" hidden><input id="access-code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p></form>
     </section>
     <section id="app" class="search-region" hidden aria-label="חיפוש מידע על הבניין">
       <nav id="topics" class="topics" aria-label="נושאים"></nav>
       <div id="results" class="results" aria-live="polite"></div>
     </section>
-    <form id="search-form" class="composer" role="search" hidden><label class="visually-hidden" for="query">מה מחפשים?</label><textarea id="query" rows="1" maxlength="200" enterkeyhint="search" placeholder="מה רצית לדעת?"></textarea><button id="go" class="send" type="submit" aria-label="חיפוש" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button></form>
+    <form id="search-form" class="composer" role="search" hidden><button id="clear" class="clear" type="button" aria-label="מחיקת הטקסט" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button><label class="visually-hidden" for="query">מה מחפשים?</label><textarea id="query" rows="1" maxlength="200" enterkeyhint="search" placeholder="מה רצית לדעת?"></textarea><button id="go" class="send" type="submit" aria-label="חיפוש" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button></form>
   </main>
 <script>
 'use strict';
@@ -811,7 +818,7 @@ function openView() {
 
 function clearSearch() {
   clearTimeout(pending); results.removeAttribute('aria-busy'); results.replaceChildren();
-  query.value = ''; resizeQuery(); $('#go').disabled = true; app.scrollTop = 0;
+  query.value = ''; resizeQuery(); syncButtons(); app.scrollTop = 0;
 }
 
 function showTopics(name = null) {
@@ -878,6 +885,11 @@ function alive() {
   return false;
 }
 
+function syncButtons() {
+  $('#go').disabled = !searchable();
+  $('#clear').disabled = !query.value;
+}
+
 function searchable() { return KbSearch.words(query.value).length > 0; }
 
 // Same growth as the original composer: one line, up to 112px.
@@ -891,7 +903,7 @@ function onType() {
   if (!alive()) return;
   check();
   resizeQuery();
-  $('#go').disabled = !searchable();
+  syncButtons();
   if (searchable()) { openView(); wait(DEBOUNCE_MS); }
   else if (!query.value && nav.depth) nav.back();
   else render();
@@ -997,7 +1009,7 @@ function showLogin(message = '') {
   sections = []; category = null; onResult = false; $('#topics').replaceChildren();
   app.hidden = true; $('#search-form').hidden = true; $('#logout').hidden = true; login.hidden = false;
   clearTimeout(pending); results.removeAttribute('aria-busy');
-  query.value = ''; $('#go').disabled = true; results.replaceChildren(); $('#topics').hidden = false; $('#access-form').reset();
+  query.value = ''; syncButtons(); results.replaceChildren(); $('#topics').hidden = false; $('#access-form').reset();
 }
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
@@ -1030,6 +1042,9 @@ query.addEventListener('input', onType);
 query.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('#search-form').requestSubmit(); }
 });
+// Keeps the keyboard as it was while the X is pressed.
+$('#clear').addEventListener('pointerdown', event => event.preventDefault());
+$('#clear').addEventListener('click', () => { query.value = ''; query.focus(); onType(); });
 // The button and the keyboard's search key both submit the form.
 $('#search-form').addEventListener('submit', event => {
   event.preventDefault();
