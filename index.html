@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תמריבוט - ניסוי</title>
+<script>
+(function () {
+  const post = (action, value, ok, fail) => fetch("https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec", { method: 'POST', credentials: 'omit',
+    headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, value: value }) })
+    .then(response => response.json()).then(ok, fail);
+  const run = (ok, fail) => ({ withSuccessHandler: f => run(f, fail), withFailureHandler: f => run(ok, f),
+    login: value => post('login', value, ok, fail), content: value => post('content', value, ok, fail) });
+  window.google = { script: { run: run(), history: {
+    push: state => history.pushState(state, ''),
+    setChangeHandler: f => addEventListener('popstate', event => f({ state: event.state })) } } };
+})();
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 17px/1.5 system-ui, Arial, sans-serif; color: #1d2733; background: #f4f6f8; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 17px; margin: 0 0 6px; }
+  input, button { font: inherit; border-radius: 10px; }
+  input { width: 100%; padding: 12px; border: 1px solid #c5ced8; background: #fff; }
+  button { padding: 10px 16px; border: 0; background: #1f6f5c; color: #fff; }
+  button.row { display: block; width: 100%; margin-top: 8px; text-align: right; background: #fff; color: inherit; border: 1px solid #dde3e9; }
+  .card { margin-top: 12px; padding: 14px; background: #fff; border: 1px solid #dde3e9; border-radius: 12px; }
+  .body { white-space: pre-wrap; }
+  .note { color: #5b6876; font-size: 14px; }
+  [hidden] { display: none !important; }
+  form button { width: 100%; margin-top: 10px; }
+  dl { margin: 0; font-size: 14px; }
+  dt { color: #5b6876; }
+  dd { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>תמריבוט, ניסוי טכני</h1>
+  <p class="note">התוכן כאן לדוגמה בלבד.</p>
+
+  <form id="login" hidden>
+    <input id="code" type="password" autocomplete="off" placeholder="קוד כניסה" aria-label="קוד כניסה">
+    <button type="submit">כניסה</button>
+    <p id="login-message" class="note" role="alert"></p>
+  </form>
+
+  <section id="app" hidden>
+    <div id="home">
+      <input id="query" type="search" placeholder="מה לחפש?" aria-label="חיפוש">
+      <div id="list"></div>
+    </div>
+    <article id="section" class="card" hidden></article>
+
+    <div class="card">
+      <h2>בדיקות</h2>
+      <dl id="report"></dl>
+      <p><button id="copy" type="button">העתקת תוצאות</button></p>
+      <input id="paste" placeholder="הדביקו כאן כדי לוודא שההעתקה עבדה" aria-label="בדיקת הדבקה">
+      <p><button id="logout" type="button">יציאה</button></p>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+// Browser-side KB search. Also loaded by node --test.
+(function (root) {
+  const STOP = new Set(['מה', 'איך', 'איפה', 'מתי', 'האם', 'כמה', 'למה', 'של', 'את', 'על', 'עם', 'זה', 'זו', 'יש', 'אין', 'לא', 'מי', 'אם', 'או', 'גם', 'הוא', 'היא', 'אני', 'אנחנו', 'אפשר', 'למי', 'היכן', 'כיצד', 'צריך', 'דייר', 'דיירים', 'בניין', 'הבניין']);
+
+  const PHRASES = [[/wi[\s-]?fi/g, 'wifi'], [/(^| )לא (עובדת|עובד|נפתחת|נפתח|נסגרת|נסגר)(?= |$)/g, '$1תקלה']];
+
+  function words(value) {
+    let text = String(value || '').normalize('NFKC').toLocaleLowerCase()
+      .replace(/['׳’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    for (const [pattern, replacement] of PHRASES) text = text.replace(pattern, replacement);
+    return text.split(' ').filter(word => word.length > 1);
+  }
+
+  function inflections(word) {
+    const bases = new Set([word]);
+    // One prefix letter, also for three-letter words: "בשלט" -> "שלט".
+    if (/^[והבלכשמ]/.test(word) && word.length >= 4) bases.add(word.slice(1));
+    for (const base of [...bases]) if (base.startsWith('ה') && base.length >= 4) bases.add(base.slice(1));
+    const out = new Set(bases);
+    for (const base of bases) {
+      if (/(ים|ות)$/.test(base) && base.length >= 5) out.add(base.slice(0, -2));
+      if (base.endsWith('ה') && base.length >= 4) out.add(base.slice(0, -1));
+      if (base.endsWith('ית') && base.length >= 5) out.add(base.slice(0, -1)); // "פעמית" -> "פעמי"
+    }
+    return out;
+  }
+
+  // Lines that describe a section for search and editing, never shown to residents.
+  const META = /^(מילים|נושא):[ \t]*(.*)$/gm;
+
+  function parse(kb) {
+    return String(kb).replace(/\r\n/g, '\n').split(/^(?=##\s)/m).map(part => part.trim()).filter(part => /^##\s/.test(part)).map(part => {
+      const [first, ...rest] = part.split('\n');
+      const raw = rest.join('\n').trim();
+      const meta = Object.fromEntries([...raw.matchAll(META)].map(m => [m[1], m[2].trim()]));
+      const body = raw.replace(META, '').trim();
+      const links = [...body.matchAll(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g)].map(m => ({ label: m[1], url: m[2] }));
+      const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
+      const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
+      const keywords = meta['מילים'] || '';
+      return { title, topic: meta['נושא'] || '', keywords, body, text, links,
+        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body).map(inflections) };
+    });
+  }
+
+  function search(sections, query, limit = 3) {
+    const all = words(query);
+    const tokens = all.filter(word => !STOP.has(word));
+    if (!tokens.length) return [];
+    const hit = (list, wanted) => list.some(set => [...wanted].some(form => set.has(form)));
+    // While typing, the last word may be incomplete.
+    const typing = /[\p{L}\p{N}]$/u.test(query) ? all[all.length - 1] : '';
+    const starts = (list, token) => token === typing && token.length >= 3 && list.some(set => [...set].some(form => form.startsWith(token)));
+    // A word found in many sections says less about which one is meant.
+    const weights = tokens.map(token => {
+      const wanted = inflections(token);
+      const found = sections.filter(section => hit(section.titleForms, wanted) || hit(section.bodyForms, wanted)).length;
+      return Math.log(1 + sections.length / Math.max(1, found)) / Math.log(1 + sections.length);
+    });
+    const ranked = sections.map((section, index) => {
+      let score = 0;
+      tokens.forEach((token, t) => {
+        const wanted = inflections(token);
+        let points = 0;
+        if (hit(section.titleForms, wanted)) points += 6;
+        else if (starts(section.titleForms, token)) points += 3;
+        if (hit(section.bodyForms, wanted)) points += 2;
+        else if (starts(section.bodyForms, token)) points += 1;
+        score += points * weights[t];
+      });
+      return { section, index, score };
+    }).filter(item => item.score > 0);
+    const best = Math.max(0, ...ranked.map(item => item.score));
+    return ranked.filter(item => item.score >= best * 0.3)
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+      .slice(0, limit).map(item => item.section);
+  }
+
+  // The words of a question that say what it is about.
+  const terms = query => words(query).filter(word => !STOP.has(word));
+
+  const api = { parse, search, words, terms };
+  if (typeof module !== 'undefined') module.exports = api; else root.KbSearch = api;
+})(this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const KEY = 'tamari-pilot';
+  const DAY = 24 * 60 * 60 * 1000;
+  let sections = [];
+  const facts = { restored: 'לא', server: 'ממתין', size: '', search: 'לא נבדק', backs: 0, copy: 'לא נבדק', storage: 'תקין' };
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; }
+    catch (error) { facts.storage = 'חסום'; return {}; }
+  }
+  function save(data) {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch (error) { facts.storage = 'חסום'; }
+  }
+  let saved = load();
+
+  function call(name, argument, done) {
+    const started = Date.now();
+    google.script.run
+      .withSuccessHandler(result => { facts.server = (Date.now() - started) + ' מילישניות'; done(result); report(); })
+      .withFailureHandler(() => { facts.server = 'נכשל'; done({ ok: false, error: 'network' }); report(); })
+      [name](argument);
+  }
+
+  function report() {
+    const days = saved.loginAt ? Math.floor((Date.now() - saved.loginAt) / DAY) : 0;
+    const rows = [
+      ['נכנסתם מהזיכרון, בלי קוד', facts.restored],
+      ['ימים מאז ההקלדה של הקוד', String(days)],
+      ['פתיחות מאז ההקלדה של הקוד', String(saved.opens || 0)],
+      ['שמירה במכשיר', facts.storage],
+      ['זמן תשובה מהשרת', facts.server],
+      ['גודל התוכן', facts.size],
+      ['זמן חיפוש', facts.search],
+      ['לחיצות חזרה שזוהו', String(facts.backs)],
+      ['העתקה', facts.copy],
+      ['מכשיר', /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : 'אחר']
+    ];
+    $('report').replaceChildren(...rows.flatMap(([name, value]) => {
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = name;
+      dd.textContent = value;
+      return [dt, dd];
+    }));
+  }
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function list() {
+    const query = $('query').value.trim();
+    const started = performance.now();
+    const shown = query ? KbSearch.search(sections, $('query').value) : sections;
+    if (query) facts.search = Math.round(performance.now() - started) + ' מילישניות';
+    $('list').replaceChildren(...shown.map(section => {
+      const row = element('button', section.title, 'row');
+      row.type = 'button';
+      row.onclick = () => {
+        const index = sections.indexOf(section);
+        google.script.history.push({ section: index });
+        view(index);
+      };
+      return row;
+    }));
+    if (!shown.length) $('list').append(element('p', 'לא נמצאו תוצאות', 'note'));
+  }
+
+  function view(index) {
+    const section = sections[index];
+    $('home').hidden = Boolean(section);
+    $('section').hidden = !section;
+    if (!section) return;
+    const links = section.links.map(link => {
+      const anchor = element('a', link.label);
+      anchor.href = link.url;
+      anchor.rel = 'noopener noreferrer';
+      const line = document.createElement('p');
+      line.append(anchor);
+      return line;
+    });
+    $('section').replaceChildren(element('h2', section.title), element('div', section.text, 'body'), ...links,
+      element('p', 'עכשיו לחצו על "חזרה" של הטלפון או הדפדפן.', 'note'));
+    window.scrollTo(0, 0);
+  }
+
+  function showApp(kb) {
+    sections = KbSearch.parse(kb);
+    facts.size = Math.round(new Blob([kb]).size / 1024) + 'KB';
+    $('login').hidden = true;
+    $('app').hidden = false;
+    list();
+    report();
+  }
+
+  function showLogin(message) {
+    saved = {};
+    try { localStorage.removeItem(KEY); } catch (error) { facts.storage = 'חסום'; }
+    $('app').hidden = true;
+    $('login').hidden = false;
+    $('login-message').textContent = message || '';
+  }
+
+  const MESSAGES = {
+    wrong: 'הקוד שגוי',
+    blocked: 'יותר מדי ניסיונות. נסו שוב בעוד 10 דקות.',
+    setup: 'הניסוי עוד לא הוגדר: חסר קוד בהגדרות הפרויקט.',
+    network: 'אין חיבור לשרת. נסו שוב.'
+  };
+
+  $('login').onsubmit = event => {
+    event.preventDefault();
+    $('login-message').textContent = 'בודק...';
+    call('login', $('code').value, result => {
+      if (!result.ok) return showLogin(MESSAGES[result.error]);
+      $('code').value = '';
+      saved = { token: result.token, expires: result.expires, loginAt: Date.now(), opens: 0 };
+      save(saved);
+      call('content', saved.token, answer => {
+        if (!answer.ok) return showLogin(MESSAGES[answer.error]);
+        saved.kb = answer.kb;
+        save(saved);
+        showApp(answer.kb);
+      });
+    });
+  };
+
+  $('query').oninput = () => { list(); report(); };
+  $('logout').onclick = () => showLogin();
+
+  $('copy').onclick = () => {
+    const text = [...$('report').children].reduce((out, node) => out + node.textContent + (node.tagName === 'DT' ? ': ' : '\n'), '');
+    const done = method => { facts.copy = method; report(); };
+    const fallback = () => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      area.remove();
+      done(copied ? 'עבדה (שיטה ישנה)' : 'נכשלה');
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done('עבדה'), fallback);
+    else fallback();
+  };
+
+  google.script.history.setChangeHandler(event => {
+    facts.backs += 1;
+    const state = event.state || {};
+    view(typeof state.section === 'number' ? state.section : -1);
+    report();
+  });
+
+  if (saved.token && saved.expires > Date.now() && saved.kb) {
+    facts.restored = 'כן';
+    saved.opens = (saved.opens || 0) + 1;
+    save(saved);
+    showApp(saved.kb);
+    call('content', saved.token, answer => {
+      if (answer.ok) { saved.kb = answer.kb; save(saved); }
+      else if (answer.error === 'denied') showLogin('צריך להקליד את הקוד מחדש.');
+    });
+  } else {
+    showLogin();
+  }
+})();
+</script>
+</body>
+</html>
