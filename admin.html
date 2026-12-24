@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-yKjZk6zBQxYvfH3gSUFKkFfcyVs3YIsCulYgJI2UgxU=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-d0Y+JwYibZonlGX4IR7NJj3TrWgniuD4M0V9b2NjWNY='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>ניהול המידע | תמריבוט</title>
+  <style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, "Noto Sans Hebrew", "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-weight: 400;
+  --background: #000000;
+  --surface: #171717;
+  --composer: #1b1b1b;
+  --line: #303030;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --user-message: #4e2f88;
+  --send-button: #7849d1;
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { min-height: 100vh; min-height: 100dvh; background: var(--background); color: var(--text); }
+button, a, input, textarea { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.shell {
+  width: min(100%, 1000px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) max(36px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(36px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.topbar {
+  flex: none;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid #171717;
+}
+.brand-mark {
+  width: 45px;
+  height: 45px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #262626;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+}
+.eyebrow { margin: 0; color: var(--muted); font-size: 11px; }
+.topbar h1 { margin: 0; font-size: 24px; font-weight: 600; }
+.whats-new-open {
+  margin-inline-start: auto;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.whats-new-open:hover { background: var(--surface); }
+.whats-new-open:focus-visible, .whats-new-close:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.whats-new-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: min(80dvh, 680px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  direction: rtl;
+  text-align: start;
+}
+.whats-new-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.whats-new-dialog h2 { margin: 0 0 16px; font-size: 20px; font-weight: 600; }
+.whats-new-section + .whats-new-section { margin-block-start: 18px; }
+.whats-new-section h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.whats-new-section ul { margin: 0; padding-inline-start: 1.35em; }
+.whats-new-section li { margin-block-start: 5px; font-size: 14px; font-weight: 400; line-height: 1.55; }
+.whats-new-close {
+  margin-block-start: 20px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--send-button);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+body.offline-preview .shell { border-top: 1px solid #00D4AA; }
+body.offline-preview .topbar h1 { color: #00D4AA; }
+body.offline-preview .starter-questions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 4px 8px;
+  direction: ltr;
+}
+body.offline-preview .starter-questions[hidden] { display: none; }
+body.offline-preview .starter-questions button {
+  padding: 8px 12px;
+  border: 1px solid #00D4AA;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.status {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.status i { width: 6px; height: 6px; border-radius: 50%; background: #86b59c; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.login-card {
+  width: min(100%, 420px);
+  margin: auto;
+  padding: 24px;
+}
+.icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: #262626;
+  color: var(--text);
+}
+.login-card h2 { margin: 4px 0; font-size: 22px; font-weight: 600; }
+.muted { margin: 6px 0 22px; color: var(--muted); font-size: 14px; }
+label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 400; }
+.input-row { display: flex; gap: 8px; }
+input, textarea { min-width: 0; font: inherit; }
+input {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #454545;
+  border-radius: 12px;
+  background: var(--composer);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+}
+input::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); opacity: 1; }
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  box-shadow: 0 0 0 1000px var(--composer) inset;
+  caret-color: #fff;
+}
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid #757575;
+  outline-offset: 2px;
+}
+.primary, .send {
+  border: 0;
+  background: #404040;
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+}
+.primary { padding: 0 16px; border-radius: 12px; }
+.primary:disabled, .send:disabled { color: #d4d4d4; opacity: 1; cursor: default; }
+.primary span { margin-inline-start: 8px; }
+.error { min-height: 20px; margin: 8px 0 0; color: #ff9a9a; font-size: 12px; }
+.privacy { margin: 18px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
+.chat-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #454545 transparent;
+  padding: 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.clear-history {
+  flex: none;
+  align-self: flex-start;
+  margin: 2px 4px 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.clear-history:hover { color: var(--text); }
+.clear-history:focus-visible { outline: 2px solid #757575; outline-offset: 2px; }
+.logout {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 7px 12px;
+  border: 1px solid #454545;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.logout:disabled { opacity: .65; cursor: wait; }
+.logout:hover { background: var(--surface); }
+.logout:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.logout-error { margin: 0; padding: 0 4px 8px; }
+.message {
+  max-width: 100%;
+  align-self: stretch;
+  padding: 4px 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.message.user {
+  align-self: flex-start;
+  max-width: min(76%, 620px);
+  padding: 12px 17px;
+  border-radius: 22px;
+  background: var(--user-message);
+}
+.message-label { display: none; }
+.message p, .message-content {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+.message-content p { margin: 0; }
+.message-content p + p { margin-block-start: .55em; }
+.message-list { margin: .2em 0; padding-inline-start: 1.35em; }
+.message-list li + li { margin-block-start: .18em; }
+.message bdi, .message a { unicode-bidi: isolate; }
+.message a { color: #c4b5fd; text-decoration: underline; text-underline-offset: 2px; }
+.message .feedback-action {
+  display: inline-block;
+  margin-block-start: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.message .feedback-action:hover, .message .retry-action:hover { color: var(--text); }
+.message .retry-action { display: inline-block; margin-block-start: 7px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; line-height: 1.5; text-align: start; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.message .feedback-action:disabled, .message .retry-action:disabled { color: var(--muted); cursor: not-allowed; opacity: .7; }
+.message .feedback-action:focus-visible, .message .retry-action:focus-visible { outline: 2px solid #757575; outline-offset: 2px; }
+.composer {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+  padding: 8px;
+  border: 1px solid #303030;
+  border-radius: 30px;
+  background: var(--composer);
+  direction: ltr;
+}
+.composer textarea {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  max-height: 112px;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  opacity: 1;
+  padding: 9px 10px;
+  direction: rtl;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-y: hidden;
+}
+.composer textarea::placeholder { color: #a3a3a3; -webkit-text-fill-color: #a3a3a3; opacity: 1; }
+.composer textarea:disabled { color: #fff; -webkit-text-fill-color: #fff; opacity: 1; }
+.composer:focus-within { outline: 2px solid #757575; outline-offset: 2px; }
+.send {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--send-button);
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+.send svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.send:hover:not(:disabled) { background: #895ce0; }
+.send:active:not(:disabled) { transform: scale(.94); }
+.send:disabled { background: #563a85; }
+.send:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .send { transition: none; } }
+.privacy-notice { flex: none; margin: 0 0 6px; padding: 0 8px; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.4; direction: rtl; }
+footer { flex: none; padding: 12px 0; color: var(--muted); text-align: center; font-size: 10px; }
+footer span { color: var(--text); }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+[hidden] { display: none !important; }
+@media (max-width: 520px) {
+  .shell { padding-inline: max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-left)); }
+  .topbar { min-height: 52px; }
+  .messages { padding: 12px 2px; }
+  .message.user { max-width: 86%; }
+  .composer { margin-bottom: 2px; }
+}
+
+.search-region { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-block-start: 12px; overflow-y: auto; }
+.topics { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.topics button { flex: none; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; }
+.results { flex: none; }
+.results details { padding: 12px 14px; margin-block-end: 8px; }
+.results summary { font-size: 17px; font-weight: 600; cursor: pointer; }
+.results p { margin: 10px 0; font-size: 16px; line-height: 1.55; white-space: pre-wrap; }
+.action { display: block; margin-block-end: 8px; padding: 11px; border-radius: 12px; background: var(--send-button); color: var(--text); text-align: center; text-decoration: none; font-size: 15px; }
+.feedback { color: var(--muted); font-size: 12px; }
+.empty { color: var(--muted); }
+.searching { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.skeleton { padding: 14px; margin-block-end: 8px; }
+.skeleton i { display: block; height: 12px; margin-block-end: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--line) 25%, #4a4a4a 50%, var(--line) 75%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+.skeleton i:nth-child(1) { width: 45%; height: 18px; }
+.skeleton i:nth-child(3) { width: 70%; }
+.skeleton i:nth-child(4) { height: 40px; margin-block-end: 0; border-radius: 12px; }
+@keyframes shimmer { from { background-position: 0 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } }
+.admin-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; width: min(100%, 560px); margin-inline: auto; }
+.admin { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 2px; }
+/* The button floats over the list; the space at the end lets the last row scroll above it. */
+.admin.has-fab { padding-bottom: 84px; }
+.fab { transition: opacity 150ms; position: absolute; left: 0; bottom: 12px; width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--send-button); color: var(--text); box-shadow: 0 4px 14px rgb(0 0 0 / 60%); cursor: pointer; }
+.fab svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.admin .row.user { flex-direction: column; align-items: stretch; }
+.admin .code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #9fd8b4; }
+.admin .code b { font-size: 17px; letter-spacing: .5px; user-select: all; }
+.icon-button { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.icon-button:hover { background: var(--surface); color: var(--text); }
+.icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.admin small.bad { color: #ff9a9a; }
+.admin h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.admin .field { display: block; margin-block-end: 10px; }
+.admin .field span { display: block; margin-block-end: 4px; color: var(--muted); font-size: 13px; }
+.admin input, .admin textarea, .admin select { width: 100%; padding: 11px; border: 1px solid #454545; border-radius: 12px; background: var(--composer); color: var(--text); font: inherit; font-size: 16px; }
+.admin .wide, .admin .small { min-height: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.admin .wide { display: block; width: 100%; margin-block-end: 8px; }
+.admin .small { padding: 6px 12px; font-size: 13px; }
+.admin .main { border: 0; background: var(--send-button); }
+.admin .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; margin-block-end: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.admin small { display: block; color: var(--muted); font-size: 12px; }
+.admin .pair { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin .note { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.admin .note.bad { color: #ff9a9a; }
+.admin .note.good { color: #9fd8b4; }
+.admin .preview { padding: 12px 14px; margin-block-end: 8px; }
+.admin .preview.old { opacity: .6; }
+.admin .preview.new { border-color: #9fd8b4; }
+.admin .preview strong { display: block; }
+.admin .preview p { margin: 8px 0; white-space: pre-wrap; }
+.admin .code .note:empty { display: none; }
+.fab.away { opacity: 0; visibility: hidden; }
+.tabs { flex: none; display: flex; width: min(100%, 560px); margin-inline: auto; border-top: 1px solid var(--line); }
+.tabs button { flex: 1; min-height: 52px; border: 0; border-top: 2px solid transparent; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.tabs button[aria-current] { border-top-color: var(--send-button); color: var(--text); font-weight: 600; }
+.admin details { margin-block-end: 10px; }
+.admin summary { padding-block: 8px; color: var(--muted); font-size: 13px; cursor: pointer; }
+.admin .row.tap { text-align: right; width: 100%; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.privacy-hint { display: block; margin-block-start: 6px; font-size: 12px; }
+.admin .main:disabled { opacity: .45; cursor: default; }
+.topbar { max-height: 90px; overflow: hidden; transition: max-height .2s, min-height .2s, padding .2s, opacity .2s, visibility .2s; }
+.topbar.folded { max-height: 0; min-height: 0; padding-block: 0; border-width: 0; opacity: 0; visibility: hidden; }
+.menu { position: fixed; z-index: 10; min-width: 130px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--composer); color: var(--text); font: inherit; font-size: 14px; box-shadow: 0 6px 18px rgb(0 0 0 / 70%); cursor: pointer; }
+.admin .row.tap svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.admin .row.tap { transition: background-color .08s; }
+.admin .row.tap.pressed { background: var(--send-button); }
+@media (prefers-reduced-motion: reduce) { .topbar, .admin .row.tap { transition: none; } }
+.admin .code.demo { justify-content: center; min-height: 56px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.admin .row.tap.added { border-color: #2f6b45; background: #12301f; }
+.admin .row.tap.removed { border-color: #7a2e33; background: #391619; }
+.admin .row.tap.added.pressed, .admin .row.tap.removed.pressed { background: var(--send-button); }
+.diff { margin-block-end: 12px; }
+.diff small { margin: 10px 0 4px; }
+.diff div { display: flex; gap: 8px; padding: 4px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff div.added { background: #12301f; color: #b7ebc9; }
+.diff div.removed { background: #391619; color: #ffc1c1; }
+.diff b { flex: none; width: 10px; font-weight: 700; }
+.diff span { flex: 1; text-align: start; }
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><div class="brand-mark" aria-hidden="true">🤖</div><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>ניהול המידע</h1></div><button id="logout" class="logout" type="button" hidden>יציאה</button></header>
+    <div class="admin-wrap"><section id="view" class="admin" aria-live="polite"></section><button id="fab" class="fab" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <nav id="tabs" class="tabs" aria-label="ניווט" hidden></nav>
+  </main>
+<script>
+'use strict';
+// Browser-side KB search. Also loaded by node --test.
+(function (root) {
+  const STOP = new Set(['מה', 'איך', 'איפה', 'מתי', 'האם', 'כמה', 'למה', 'של', 'את', 'על', 'עם', 'זה', 'זו', 'יש', 'אין', 'לא', 'מי', 'אם', 'או', 'גם', 'הוא', 'היא', 'אני', 'אנחנו', 'אפשר', 'למי', 'היכן', 'כיצד', 'צריך', 'דייר', 'דיירים', 'בניין', 'הבניין']);
+
+  const PHRASES = [[/wi[\s-]?fi/g, 'wifi'], [/(^| )לא (עובדת|עובד|נפתחת|נפתח|נסגרת|נסגר)(?= |$)/g, '$1תקלה']];
+
+  function words(value) {
+    let text = String(value || '').normalize('NFKC').toLocaleLowerCase()
+      .replace(/['׳’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    for (const [pattern, replacement] of PHRASES) text = text.replace(pattern, replacement);
+    return text.split(' ').filter(word => word.length > 1);
+  }
+
+  function inflections(word) {
+    const bases = new Set([word]);
+    // One prefix letter, also for three-letter words: "בשלט" -> "שלט".
+    if (/^[והבלכשמ]/.test(word) && word.length >= 4) bases.add(word.slice(1));
+    for (const base of [...bases]) if (base.startsWith('ה') && base.length >= 4) bases.add(base.slice(1));
+    const out = new Set(bases);
+    for (const base of bases) {
+      if (/(ים|ות)$/.test(base) && base.length >= 5) out.add(base.slice(0, -2));
+      if (base.endsWith('ה') && base.length >= 4) out.add(base.slice(0, -1));
+      if (base.endsWith('ית') && base.length >= 5) out.add(base.slice(0, -1)); // "פעמית" -> "פעמי"
+    }
+    return out;
+  }
+
+  // Lines that describe a section for search and editing, never shown to residents.
+  const META = /^(מילים|נושא):[ \t]*(.*)$/gm;
+
+  function parse(kb) {
+    return String(kb).replace(/\r\n/g, '\n').split(/^(?=##\s)/m).map(part => part.trim()).filter(part => /^##\s/.test(part)).map(part => {
+      const [first, ...rest] = part.split('\n');
+      const raw = rest.join('\n').trim();
+      const meta = Object.fromEntries([...raw.matchAll(META)].map(m => [m[1], m[2].trim()]));
+      const body = raw.replace(META, '').trim();
+      const links = [...body.matchAll(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g)].map(m => ({ label: m[1], url: m[2] }));
+      const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
+      const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
+      const keywords = meta['מילים'] || '';
+      return { title, topic: meta['נושא'] || '', keywords, body, text, links,
+        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body).map(inflections) };
+    });
+  }
+
+  function search(sections, query, limit = 3) {
+    const all = words(query);
+    const tokens = all.filter(word => !STOP.has(word));
+    if (!tokens.length) return [];
+    const hit = (list, wanted) => list.some(set => [...wanted].some(form => set.has(form)));
+    // While typing, the last word may be incomplete.
+    const typing = /[\p{L}\p{N}]$/u.test(query) ? all[all.length - 1] : '';
+    const starts = (list, token) => token === typing && token.length >= 3 && list.some(set => [...set].some(form => form.startsWith(token)));
+    // A word found in many sections says less about which one is meant.
+    const weights = tokens.map(token => {
+      const wanted = inflections(token);
+      const found = sections.filter(section => hit(section.titleForms, wanted) || hit(section.bodyForms, wanted)).length;
+      return Math.log(1 + sections.length / Math.max(1, found)) / Math.log(1 + sections.length);
+    });
+    const ranked = sections.map((section, index) => {
+      let score = 0;
+      tokens.forEach((token, t) => {
+        const wanted = inflections(token);
+        let points = 0;
+        if (hit(section.titleForms, wanted)) points += 6;
+        else if (starts(section.titleForms, token)) points += 3;
+        if (hit(section.bodyForms, wanted)) points += 2;
+        else if (starts(section.bodyForms, token)) points += 1;
+        score += points * weights[t];
+      });
+      return { section, index, score };
+    }).filter(item => item.score > 0);
+    const best = Math.max(0, ...ranked.map(item => item.score));
+    return ranked.filter(item => item.score >= best * 0.3)
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+      .slice(0, limit).map(item => item.section);
+  }
+
+  // The words of a question that say what it is about.
+  const terms = query => words(query).filter(word => !STOP.has(word));
+
+  const api = { parse, search, words, terms };
+  if (typeof module !== 'undefined') module.exports = api; else root.KbSearch = api;
+})(this);
+</script>
+<script>
+'use strict';
+// Structural checks for the KB. Pure, so the same code can run in Apps Script.
+(function (root) {
+  const MAX_SECTION_BYTES = 9000; // One Script Properties value holds up to 9KB.
+  const PERSONAL = /(?<!\d)0\d{1,2}-?\d{3}-?\d{4}(?!\d)|[^\s@()]+@[^\s@()]+\.[a-z]{2,}/i;
+
+  // Byte length without TextEncoder, which Apps Script does not have.
+  const bytes = text => encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, 'x').length;
+  const personal = text => PERSONAL.test(String(text || ''));
+
+  // allowPersonal: a phone or an email is left to the editor's explicit confirmation.
+  function validate(kb, { allowPersonal = false } = {}) {
+    const problems = [];
+    const text = String(kb || '').replace(/\r\n/g, '\n');
+    const parts = text.split(/^(?=##\s)/m);
+    const preamble = /^##\s/.test(parts[0]) ? '' : parts.shift();
+    if (preamble.trim()) problems.push('יש טקסט לפני הסעיף הראשון, והוא לא יוצג לאף אחד.');
+    if (!parts.length) problems.push('אין אף סעיף. כל סעיף מתחיל בשורה "## כותרת".');
+    const seen = new Set();
+    for (const part of parts) {
+      const [first, ...rest] = part.trim().split('\n');
+      const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
+      const name = title ? `בסעיף "${title}"` : 'בסעיף ללא כותרת';
+      const raw = rest.join('\n');
+      const body = raw.replace(/^(מילים|נושא):.*$/gm, '').trim();
+      if (!title) problems.push('יש סעיף ללא כותרת.');
+      if (seen.has(title)) problems.push(`הכותרת "${title}" מופיעה פעמיים.`);
+      seen.add(title);
+      if (!body) problems.push(`${name} חסר תוכן.`);
+      if (/^#\s/m.test(raw)) problems.push(`${name} יש כותרת עם # אחד.`);
+      const bad = [...body.matchAll(/\]\((?!https:\/\/)[^)]*\)/g)].length + (body.match(/\bhttp:\/\//g) || []).length;
+      if (bad) problems.push(`${name} יש קישור שאינו https.`);
+      if (!allowPersonal && personal(`${title}\n${raw}`)) problems.push(`${name} יש טלפון או מייל.`);
+      if (bytes(part) > MAX_SECTION_BYTES) problems.push(`${name} התוכן ארוך מדי.`);
+    }
+    return problems;
+  }
+
+  if (typeof module !== 'undefined') module.exports = { validate, personal }; else root.KbValidate = { validate, personal };
+})(this);
+</script>
+<script>
+'use strict';
+// Applies one editor change to the KB text. Other sections are kept exactly as they were.
+(function (root) {
+  // Enough to notice that somebody else published in the meantime.
+  function version(kb) {
+    let hash = 2166136261;
+    for (const char of String(kb)) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+    return (hash >>> 0).toString(36);
+  }
+
+  const oneLine = value => String(value || '').replace(/\s+/g, ' ').trim();
+  const titleOf = part => part.split('\n')[0].replace(/^##\s+(\d+\.\s*)?/, '').trim();
+
+  function split(kb) {
+    const parts = String(kb).replace(/\r\n/g, '\n').split(/^(?=##\s)/m);
+    return { preamble: /^##\s/.test(parts[0]) ? '' : parts.shift(), parts };
+  }
+  const join = (preamble, parts) => preamble + parts.map(part => `${part.trim()}\n`).join('\n');
+  const numberOf = part => Number((part.match(/^##\s+(\d+)\./) || [])[1] || 0);
+  // The text of one section, or an empty string.
+  const blockOf = (kb, title) => (split(kb).parts.find(part => titleOf(part) === title) || '').trim();
+
+  // Undoes one published change. Every other section keeps its current text.
+  function revert(kb, { before, after }) {
+    const { preamble, parts } = split(kb);
+    const index = after ? parts.findIndex(part => titleOf(part) === titleOf(after)) : -1;
+    if (after && index < 0) throw new Error('הסעיף בוטל או שמו שונה מאז. בטלו קודם את השינוי המאוחר יותר.');
+    if (after) parts.splice(index, 1, ...(before ? [before] : []));
+    else {
+      if (parts.some(part => titleOf(part) === titleOf(before))) throw new Error('כבר יש סעיף בכותרת הזו.');
+      const next = parts.findIndex(part => numberOf(part) > numberOf(before));
+      parts.splice(next < 0 ? parts.length : next, 0, before);
+    }
+    return join(preamble, parts);
+  }
+
+  const FIELDS = [['topic', 'נושא'], ['title', 'כותרת'], ['text', 'תוכן'], ['words', 'מילים לחיפוש']];
+  function fieldsOf(block) {
+    if (!block) return {};
+    const meta = name => ((block.match(new RegExp(`^${name}:[ \\t]*(.*)$`, 'm')) || [])[1] || '').trim();
+    const text = block.split('\n').slice(1).filter(line => !/^(מילים|נושא):/.test(line)).join('\n').trim();
+    return { topic: meta('נושא'), title: titleOf(block), text, words: meta('מילים') };
+  }
+
+  // The lines of a that are not matched in b, keeping order (longest common subsequence).
+  function changedLines(a, b) {
+    const common = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) {
+      for (let j = b.length - 1; j >= 0; j--) common[i][j] = a[i] === b[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
+    }
+    const lines = [];
+    let i = 0;
+    let j = 0;
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && a[i] === b[j]) { i++; j++; }
+      else if (i < a.length && (j === b.length || common[i + 1][j] >= common[i][j + 1])) lines.push(['-', a[i++]]);
+      else lines.push(['+', b[j++]]);
+    }
+    return lines;
+  }
+
+  // Only the form fields that differ, each with its removed (-) and added (+) lines.
+  function diff(before, after) {
+    const [a, b] = [fieldsOf(before), fieldsOf(after)];
+    const split = value => value ? value.split('\n') : [];
+    return FIELDS.map(([key, label]) => ({ label, lines: changedLines(split(a[key]), split(b[key])) })).filter(field => field.lines.length);
+  }
+
+  function applyChange(kb, change) {
+    const text = String(kb).replace(/\r\n/g, '\n');
+    if (change.baseVersion !== version(text)) throw new Error('מישהו אחר פרסם בינתיים. חזרו לרשימה ופתחו את הסעיף מחדש.');
+    const parts = text.split(/^(?=##\s)/m);
+    const preamble = /^##\s/.test(parts[0]) ? '' : parts.shift();
+    const index = parts.findIndex(part => titleOf(part) === change.target);
+    if (!['add', 'update', 'remove'].includes(change.action)) throw new Error('פעולה לא מוכרת.');
+    if (change.action !== 'add' && index < 0) throw new Error('הסעיף לא נמצא.');
+    if (change.action === 'remove') parts.splice(index, 1);
+    else {
+      const s = change.section;
+      const numbers = parts.map(part => Number((part.match(/^##\s+(\d+)\./) || [])[1] || 0));
+      const number = change.action === 'add' ? Math.max(0, ...numbers) + 1 : numbers[index];
+      // A heading typed inside the content must not create a new section.
+      const body = String(s.text || '').replace(/\r\n/g, '\n').replace(/^#+[ \t]*/gm, '').replace(/^(מילים|נושא):/gm, '$1 -').trim();
+      const block = `## ${number ? `${number}. ` : ''}${oneLine(s.title)}\nנושא: ${oneLine(s.topic)}\nמילים: ${oneLine(s.words)}\n${body}\n`;
+      if (change.action === 'add') parts.push(block); else parts[index] = block;
+    }
+    return preamble + parts.map(part => `${part.trim()}\n`).join('\n');
+  }
+
+  const api = { applyChange, version, revert, blockOf, titleOf, diff };
+  if (typeof module !== 'undefined') module.exports = api; else root.KbEditor = api;
+})(this);
+</script>
+<script>
+'use strict';
+// Makes the browser's and the phone's Back button work between screens.
+// Kept apart because Apps Script would need google.script.history instead.
+function createNav() {
+  let stack = [() => {}];
+  let depth = 0;
+  let overlay = null;
+  history.replaceState({ depth: 0 }, '');
+  addEventListener('popstate', event => {
+    if (overlay) {
+      const close = overlay;
+      overlay = null;
+      event.stopImmediatePropagation();
+      close();
+      return;
+    }
+    depth = Math.min(event.state?.depth || 0, stack.length - 1);
+    stack[depth](true);
+  });
+  return {
+    get depth() { return depth; },
+    // close runs when Back is pressed, or after dismiss().
+    open(close) { overlay = close; history.pushState({ depth }, ''); },
+    dismiss() { if (overlay) history.back(); },
+    // A screen one level deeper than the current one.
+    push(screen) {
+      depth += 1;
+      stack.length = depth;
+      stack.push(screen);
+      history.pushState({ depth }, '');
+      screen();
+    },
+    // Returns to a level and shows the given screen there; deeper screens are forgotten.
+    unwind(level, screen) {
+      let steps = depth - level;
+      if (overlay) { overlay(); overlay = null; steps += 1; }
+      stack.length = level;
+      stack.push(screen);
+      if (steps > 0) history.go(-steps); // popstate shows it.
+      else screen();
+    },
+    back() { history.back(); }
+  };
+}
+
+// The exit button opens a one-item menu; only that item signs out.
+function confirmExit(nav, button, leave) {
+  let menu = null;
+  let after = null;
+  const close = () => {
+    menu?.remove();
+    menu = null;
+    button.ariaExpanded = 'false';
+    const run = after;
+    after = null;
+    run?.();
+  };
+  button.onclick = () => {
+    if (menu) return nav.dismiss();
+    menu = Object.assign(document.createElement('button'), { type: 'button', className: 'menu', textContent: 'אישור יציאה' });
+    menu.onclick = () => { after = leave; nav.dismiss(); };
+    const box = button.getBoundingClientRect();
+    menu.style.top = `${box.bottom + 6}px`;
+    menu.style.left = `${box.left}px`;
+    document.body.append(menu);
+    button.ariaExpanded = 'true';
+    nav.open(close);
+  };
+  // A tap elsewhere only closes the menu; it does not reach what is underneath.
+  addEventListener('click', event => {
+    if (!menu || menu.contains(event.target) || button.contains(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    nav.dismiss();
+  }, true);
+  for (const type of ['wheel', 'touchmove', 'scroll']) addEventListener(type, () => { if (menu) nav.dismiss(); }, { capture: true, passive: true });
+  addEventListener('keydown', event => { if (menu && event.key === 'Escape') nav.dismiss(); });
+}
+
+// Folds the header away while scrolling down and brings it back on any scroll up.
+function foldingHeader(scroller, header, allowed = () => true) {
+  let last = 0;
+  let travel = 0;
+  let locked = 0;
+  const set = folded => {
+    if (header.classList.contains('folded') === folded) return;
+    header.classList.toggle('folded', folded);
+    // Folding resizes the list, which scrolls by itself for a moment.
+    locked = Date.now() + 300;
+    travel = 0;
+  };
+  scroller.addEventListener('scroll', () => {
+    const top = scroller.scrollTop;
+    const moved = top - last;
+    last = top;
+    if (top <= 0) return set(false);
+    if (Date.now() < locked) return;
+    travel = Math.sign(moved) === Math.sign(travel) ? travel + moved : moved;
+    if (travel < -8) set(false);
+    // A short list is left alone, so it cannot flicker.
+    else if (travel > 24 && allowed() && scroller.scrollHeight - scroller.clientHeight > 160) set(true);
+  }, { passive: true });
+  return { reset() { last = 0; travel = 0; locked = 0; header.classList.remove('folded'); } };
+}
+</script>
+<script>
+'use strict';
+// The one way to the server: no Google cookies, and text/plain so no preflight is needed.
+const API_URL = "https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec";
+async function call(action, data, token) {
+  const response = await fetch(API_URL, {
+    method: 'POST', credentials: 'omit', cache: 'no-store',
+    headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...data, action, token })
+  });
+  return response.json(); // Throws when the server did not answer with JSON.
+}
+</script>
+<script>
+'use strict';
+// The server checks the signed-in user on every action; this file only draws the screens.
+const view = document.querySelector('#view');
+const logout = document.querySelector('#logout');
+const fabButton = document.querySelector('#fab');
+const tabBar = document.querySelector('#tabs');
+let fabTimer = 0;
+const header = foldingHeader(view, document.querySelector('.topbar'), () => !view.querySelector('textarea'));
+const nav = createNav();
+let token = '';
+let me = null;
+let flash = ''; // A message for the next screen only.
+let fresh = null; // A new code, kept only while the users screen is open.
+let screen = 0; // Ignores answers that arrive after the user moved on.
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+const button = (label, run, className = 'wide') => el('button', { type: 'button', textContent: label, className, onclick: run });
+const note = (text, kind = '') => el('p', { className: `note ${kind}`, textContent: text });
+const heading = text => el('h2', { textContent: text });
+const field = (label, control) => el('label', { className: 'field' }, el('span', { textContent: label }), control);
+const submit = label => el('button', { type: 'submit', textContent: label, className: 'wide main' });
+
+function show(...nodes) {
+  screen += 1;
+  header.reset();
+  fabButton.hidden = true;
+  tabBar.hidden = true;
+  clearTimeout(fabTimer);
+  fabButton.classList.remove('away');
+  view.classList.remove('has-fab');
+  view.replaceChildren(...nodes.filter(Boolean));
+  view.scrollTop = 0;
+}
+function fab(label, run) {
+  fabButton.hidden = false;
+  fabButton.ariaLabel = fabButton.title = label;
+  fabButton.onclick = run;
+  view.classList.add('has-fab');
+}
+
+// The floating button steps aside while scrolling and returns a second after it stops.
+view.addEventListener('scroll', () => {
+  if (fabButton.hidden || !view.scrollTop) return;
+  fabButton.classList.add('away');
+  clearTimeout(fabTimer);
+  fabTimer = setTimeout(() => fabButton.classList.remove('away'), 1000);
+}, { passive: true });
+
+// The sections tab is the root, so Back from any other tab returns to it.
+function openTab(target) {
+  if (target === home) nav.unwind(0, home);
+  else if (nav.depth) nav.unwind(1, target);
+  else nav.push(target);
+}
+function tabs(active) {
+  const items = [['סעיפים', home], ['היסטוריה', historyScreen], me.owner && ['עורכים', editorsScreen], me.owner && ['קוד דיירים', residentCodeScreen], me.owner && ['גיבוי', backupScreen]];
+  tabBar.replaceChildren(...items.filter(Boolean).map(([label, target]) => {
+    const tab = button(label, guard(() => openTab(target)), '');
+    if (target === active) tab.ariaCurrent = 'page';
+    return tab;
+  }));
+  tabBar.hidden = false;
+}
+
+async function api(action, data) {
+  const answer = await call(action, data, token).catch(() => { throw new Error('אין חיבור לשרת. נסו שוב.'); });
+  if (answer.ok) return answer;
+  if (answer.denied) expel(answer.error);
+  throw new Error(answer.error, { cause: answer });
+}
+
+// A phone or an email goes in only after the editor says so.
+async function confirmed(action, data) {
+  try { await api(action, data); return true; } catch (error) {
+    if (!error.cause?.personal) throw error;
+    if (!window.confirm(error.message)) return false;
+    await api(action, { ...data, confirmPersonal: true });
+    return true;
+  }
+}
+const publish = change => confirmed('publish', { change });
+
+// Blocked, deleted or replaced: nothing protected stays reachable with Back.
+function expel(message) {
+  token = ''; me = null; fresh = null;
+  logout.hidden = true;
+  nav.unwind(0, () => login(message));
+}
+confirmExit(nav, logout, () => expel());
+
+// Acts at once and asks the server alongside, so a tap never waits. Every change is checked
+// by the server anyway; a blocked editor is sent out as soon as the answer arrives.
+const guard = run => () => { run(); verify(); };
+// A row lights up for a moment before it acts, so the tap is seen.
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+function tapRow(title, detail, run, kind = '') {
+  const row = el('button', { type: 'button', className: `row tap ${kind}` }, el('span', {}, title, el('small', { textContent: detail })));
+  row.insertAdjacentHTML('beforeend', CHEVRON);
+  row.onclick = () => {
+    if (row.classList.contains('pressed')) return;
+    row.classList.add('pressed');
+    setTimeout(() => { row.classList.remove('pressed'); if (row.isConnected) run(); }, 150);
+  };
+  return row;
+}
+// Screens reached with Back are checked too.
+function verify() { if (token) api('me').catch(() => {}); }
+
+function login(message) {
+  if (token) return; // Forward after signing in changes nothing.
+  const code = el('input', { type: 'password', autocomplete: 'off', maxLength: 64, required: true });
+  const enter = submit('כניסה');
+  const form = el('form', {}, field('קוד עורך אישי', code), enter);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (enter.disabled) return;
+    enter.disabled = true;
+    enter.textContent = 'בודק…';
+    try {
+      token = (await api('login', { kind: 'admin', code: code.value })).token;
+      me = await api('me');
+      logout.hidden = false;
+      nav.unwind(0, home);
+    } catch (error) { token = ''; login(error.message); }
+  };
+  show(form, message && note(message, 'bad'));
+}
+
+// Loads what a screen needs. A failure is said on screen, never left blank.
+async function fetched(again, job) {
+  const ticket = screen;
+  view.append(note('טוען…', 'loading'));
+  try {
+    const data = await job();
+    view.querySelector('.loading')?.remove();
+    return ticket === screen ? data : null;
+  } catch {
+    view.querySelector('.loading')?.remove();
+    if (ticket === screen && token) view.append(note('הטעינה נכשלה. ייתכן שאין חיבור או שהשרת לא עודכן.', 'bad'), button('נסו שוב', again, 'wide main'));
+    return null;
+  }
+}
+
+async function load() {
+  const { kb, version } = await api('content');
+  return { kb, version, sections: KbSearch.parse(kb) };
+}
+
+async function home() {
+  if (!token) return login();
+  fresh = null;
+  show();
+  tabs(home);
+  const loaded = await fetched(home, () => Promise.all([load(), api('missed').then(answer => answer.items)]));
+  if (!loaded) return;
+  const [data, missed] = loaded;
+  const message = flash;
+  flash = '';
+  show(
+    message && note(message, 'good'),
+    missed.length && button(`חיפושים ללא תשובה (${missed.length})`, guard(() => nav.push(missedScreen))),
+    !data.sections.length && note('עוד אין סעיפים. אפשר להוסיף כאן, או להדביק את כל התוכן בלשונית "גיבוי".'),
+    ...data.sections.map(section => tapRow(section.title, section.topic, guard(() => openForm(data, section))))
+  );
+  tabs(home);
+  fab('סעיף חדש', guard(() => openForm(data, null)));
+}
+
+// The draft lives outside the screen, so Back from the preview keeps what was typed.
+function openForm(data, section) {
+  const topics = [...new Set(data.sections.map(s => s.topic).filter(Boolean)), 'אחר'];
+  const draft = { topic: section?.topic || topics[0], title: section?.title || '', text: section?.body || '', words: section?.keywords || '' };
+  let problems = [];
+  const render = () => {
+    if (!token) return login();
+    verify();
+    const bind = (control, key) => { control.value = draft[key]; control.oninput = () => { draft[key] = control.value; }; return control; };
+    const topic = el('select', {}, ...topics.map(t => el('option', { textContent: t })));
+    const open = action => guard(() => {
+      const change = { action, target: section?.title, section: { ...draft }, baseVersion: data.version };
+      const next = KbEditor.applyChange(data.kb, change);
+      problems = KbValidate.validate(next, { allowPersonal: true });
+      if (problems.length) return render();
+      nav.push(() => preview(change, section, KbSearch.parse(next)));
+    });
+    show(
+      heading(section ? 'עריכת סעיף' : 'סעיף חדש'),
+      field('נושא', bind(topic, 'topic')),
+      field('כותרת', bind(el('input', { maxLength: 80 }), 'title')),
+      field('התוכן שהדיירים יראו', bind(el('textarea', { rows: 6, maxLength: 3000 }), 'text')),
+      note('קישור כותבים כך: [שם הכפתור](https://...)'),
+      el('details', {}, el('summary', { textContent: 'הגדרות חיפוש (לא חובה)' }),
+        field('מילים נוספות שדייר עשוי להקליד, מופרדות בפסיק', bind(el('input', { maxLength: 300 }), 'words'))),
+      ...problems.map(p => note(p, 'bad')),
+      button('תצוגה מקדימה ופרסום', open(section ? 'update' : 'add'), 'wide main'),
+      section && button('ביטול הסעיף', open('remove')),
+      button('חזרה', () => nav.back())
+    );
+  };
+  nav.push(render);
+}
+
+function card(section, label, kind) {
+  return el('div', { className: `card preview ${kind}` }, el('small', { textContent: label }), el('strong', { textContent: section.title }),
+    el('p', { textContent: section.text }), ...section.links.map(link => el('span', { className: 'action', textContent: link.label })));
+}
+
+function preview(change, section, nextSections) {
+  if (!token) return login();
+  verify();
+  const removing = change.action === 'remove';
+  const after = !removing && nextSections.find(s => s.title === change.section.title.trim().replace(/\s+/g, ' '));
+  const confirm = button(removing ? 'אישור הביטול' : 'אישור ופרסום', async () => {
+    confirm.disabled = true;
+    try {
+      if (!await publish(change)) { confirm.disabled = false; return; }
+      flash = 'פורסם. דייר יראה את זה בפתיחה הבאה, או תוך 10 דקות.';
+      nav.unwind(0, home);
+    } catch (error) {
+      confirm.disabled = false;
+      confirm.before(note(error.message, 'bad'));
+    }
+  }, 'wide main');
+  show(heading('כך זה ישתנה'),
+    section && card(section, removing ? 'יוסר' : 'לפני', 'old'),
+    after && card(after, 'כך הדייר יראה', 'new'),
+    confirm,
+    button('חזרה לתיקון', () => nav.back()));
+}
+
+async function missedScreen(message) {
+  if (!token) return login();
+  show(heading('חיפושים ללא תשובה'));
+  tabs(home);
+  const list = await fetched(missedScreen, () => api('missed').then(answer => answer.items));
+  if (!list) return;
+  show(heading('חיפושים ללא תשובה'), typeof message === 'string' && note(message, 'good'),
+    note('נשמר רק טקסט החיפוש, בלי זהות, עד 30 יום. לחצו על חיפוש כדי לשייך אותו לסעיף.'),
+    !list.length && note('אין כרגע.'),
+    ...list.map(item => tapRow(item.text, item.count === 1 ? 'פעם אחת' : `${item.count} פעמים`, guard(() => nav.push(() => assignScreen(item))))),
+    button('חזרה', () => nav.back()));
+  tabs(home);
+}
+
+async function assignScreen(item) {
+  if (!token) return login();
+  show(heading('שיוך לסעיף'));
+  const data = await fetched(() => assignScreen(item), load);
+  if (!data) return;
+  const target = el('select', {}, ...data.sections.map(s => el('option', { textContent: s.title })));
+  const words = el('input', { value: KbSearch.terms(item.text).join(', '), maxLength: 200 });
+  const problem = note('', 'bad');
+  const done = text => nav.unwind(1, () => missedScreen(text));
+  const form = el('form', {}, field('לאיזה סעיף התכוון הדייר?', target), field('מילים שיתווספו לחיפוש', words), problem, submit('שיוך ופרסום'));
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const section = data.sections.find(s => s.title === target.value);
+    const added = words.value.trim();
+    if (!added) { problem.textContent = 'אין מילים להוסיף.'; return; }
+    const change = { action: 'update', target: section.title, baseVersion: data.version,
+      section: { topic: section.topic, title: section.title, text: section.body, words: [section.keywords, added].filter(Boolean).join(', ') } };
+    try {
+      if (!await publish(change)) return;
+      await api('missed-delete', { text: item.text });
+      done('שויך ופורסם.');
+    } catch (error) { problem.textContent = error.message; }
+  };
+  show(heading('שיוך לסעיף'), note(`דייר חיפש: ${item.text}`), form,
+    button('לא רלוונטי, מחיקה', async () => {
+      try { await api('missed-delete', { text: item.text }); done('נמחק.'); }
+      catch (error) { problem.textContent = error.message; }
+    }),
+    button('חזרה', () => nav.back()));
+}
+
+const changeName = item => {
+  const what = !item.before ? 'נוסף' : !item.after ? 'הוסר' : 'עודכן';
+  return `${what}: ${KbEditor.titleOf(item.after || item.before)}${item.reverted ? ' (שחזור)' : ''}`;
+};
+const kindOf = item => !item.before ? 'added' : !item.after ? 'removed' : '';
+function diffBox(before, after) {
+  return el('div', { className: 'diff' }, ...KbEditor.diff(before, after).flatMap(({ label, lines }) => [
+    el('small', { textContent: label }),
+    ...lines.map(([sign, text]) => el('div', { className: sign === '+' ? 'added' : 'removed' },
+      el('b', { textContent: sign === '+' ? '+' : '−' }), el('span', { textContent: text || ' ', dir: 'auto' })))
+  ]));
+}
+const when = item => `${item.editor} · ${new Date(item.at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`;
+
+async function historyScreen() {
+  if (!token) return login();
+  fresh = null;
+  show(heading('שינויים שפורסמו'));
+  tabs(historyScreen);
+  const items = await fetched(historyScreen, () => api('history').then(answer => answer.items));
+  if (!items) return;
+  show(heading('שינויים שפורסמו'),
+    note(items.length ? 'לחצו על שינוי כדי לראות את הפרטים. נשמרים 20 האחרונים.' : 'עוד לא פורסם דבר.'),
+    ...items.map(item => tapRow(changeName(item), when(item), guard(() => nav.push(() => changeScreen(item.id))), kindOf(item))));
+  tabs(historyScreen);
+}
+
+async function changeScreen(id) {
+  if (!token) return login();
+  show(heading('פרטי השינוי'));
+  const loaded = await fetched(() => changeScreen(id), () => Promise.all([load(), api('history').then(answer => answer.items)]));
+  if (!loaded) return;
+  const [data, items] = loaded;
+  const item = items.find(entry => entry.id === id);
+  if (!item) return show(heading('פרטי השינוי'), note('השינוי כבר לא שמור.'), button('חזרה', () => nav.back()));
+  const problem = note('', 'bad');
+  const undo = button('שחזור', async () => {
+    const warning = item.changedSince ? 'הסעיף שונה שוב מאז, והשינויים המאוחרים בו יימחקו. ' : '';
+    if (!window.confirm(`${warning}להחזיר רק את הסעיף הזה למצב שלפני השינוי?`)) return;
+    try { await api('revert', { id, baseVersion: data.version }); flash = 'הסעיף שוחזר.'; nav.unwind(0, home); }
+    catch (error) { problem.textContent = error.message; }
+  }, 'wide main');
+  show(heading(changeName(item)), note(when(item)),
+    diffBox(item.before, item.after),
+    item.changedSince && note('שימו לב: הסעיף שונה שוב מאז.', 'bad'),
+    // An added section is only shown here; it is removed from the sections screen.
+    problem, item.before && undo, button('חזרה', () => nav.back()));
+  tabs(historyScreen);
+}
+
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+const DONE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+// The clipboard API is refused in some embedded browsers; the older command still works there.
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
+    const area = el('textarea', { value: text, readOnly: true, className: 'visually-hidden' });
+    document.body.append(area);
+    area.select();
+    const done = document.execCommand('copy');
+    area.remove();
+    return done;
+  }
+}
+
+function copyRow(code, ...extra) {
+  const failed = note('', 'bad');
+  const copy = button('', async () => {
+    if (!await copyText(code)) { failed.textContent = 'ההעתקה נכשלה. סמנו והעתיקו ידנית.'; return; }
+    failed.textContent = '';
+    copy.innerHTML = DONE_ICON;
+    copy.ariaLabel = 'הועתק';
+  }, 'icon-button');
+  copy.innerHTML = COPY_ICON;
+  copy.ariaLabel = copy.title = 'העתקת הקוד';
+  return el('div', { className: 'code' }, el('b', { textContent: code, dir: 'ltr' }), copy, ...extra, failed);
+}
+const codeLine = code => copyRow(code, el('small', { textContent: 'מוצג רק עכשיו.' }));
+
+async function editorsScreen(message) {
+  if (!token) return login();
+  show(heading('עורכים'));
+  tabs(editorsScreen);
+  const list = await fetched(editorsScreen, () => api('editors').then(answer => answer.items));
+  if (!list) return;
+  const act = async (url, body) => {
+    try {
+      const result = await api(url, body);
+      if (result.code) fresh = result;
+      editorsScreen();
+    } catch (error) { if (token) editorsScreen(error.message); }
+  };
+  show(heading('עורכים'), typeof message === 'string' && note(message, 'bad'),
+    el('div', { className: 'row' }, el('span', {}, 'Admin', el('small', { textContent: 'לא ניתן לחסום או למחוק' }))),
+    ...list.map(({ id, name, blocked }) => el('div', { className: 'row user' },
+      el('span', {}, name, el('small', { textContent: blocked ? 'חסום' : 'פעיל', className: blocked ? 'bad' : '' })),
+      fresh?.id === id && codeLine(fresh.code),
+      el('div', { className: 'pair' },
+        button('קוד חדש', () => act('editor-code', { id }), 'small'),
+        button(blocked ? 'ביטול חסימה' : 'חסימה', () => act('editor-block', { id, blocked: !blocked }), 'small'),
+        button('מחיקה', () => {
+          if (window.confirm(`למחוק את ${name}? הקוד יפסיק לעבוד.`)) act('editor-delete', { id });
+        }, 'small')))));
+  tabs(editorsScreen);
+  fab('הוספת עורך', guard(() => nav.push(addEditorScreen)));
+}
+
+function addEditorScreen(message) {
+  if (!token) return login();
+  const name = el('input', { maxLength: 40, required: true });
+  const form = el('form', {}, field('שם העורך', name), submit('צור קוד'));
+  form.onsubmit = async event => {
+    event.preventDefault();
+    try {
+      fresh = await api('editor-add', { name: name.value });
+      nav.unwind(1, editorsScreen);
+    } catch (error) { if (token) addEditorScreen(error.message); }
+  };
+  show(heading('עורך חדש'), form, typeof message === 'string' && note(message, 'bad'), button('חזרה', () => nav.back()));
+}
+
+async function residentCodeScreen(message) {
+  if (!token) return login();
+  fresh = null;
+  show(heading('קוד דיירים'));
+  tabs(residentCodeScreen);
+  const current = await fetched(residentCodeScreen, () => api('resident-code'));
+  if (!current) return;
+  const code = el('input', { maxLength: 64, autocomplete: 'off', dir: 'auto',
+    placeholder: current.code ? 'הקלידו קוד חדש (לפחות 6 תווים)' : 'עוד לא נקבע קוד, הקלידו כאן' });
+  const update = submit('עדכון קוד');
+  update.disabled = true;
+  code.oninput = () => { update.disabled = !code.value.trim(); };
+  const problem = note('', 'bad');
+  const form = el('form', {}, field('קוד חדש', code), problem, update);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!window.confirm('כל הדיירים ינותקו ויצטרכו להיכנס עם הקוד החדש. להמשיך?')) return;
+    try { await api('resident-code-set', { code: code.value }); residentCodeScreen('הקוד עודכן. הדיירים ינותקו בבדיקה הבאה.'); }
+    catch (error) { problem.textContent = error.message; }
+  };
+  show(heading('קוד דיירים'), note('קוד אחד לכל הדיירים, לקריאה בלבד.'),
+    typeof message === 'string' && note(message, 'good'),
+    current.code && el('div', { className: 'row user' }, el('small', { textContent: 'הקוד הנוכחי' }), copyRow(current.code)),
+    form);
+  tabs(residentCodeScreen);
+}
+
+// All the content as one text: kept aside as a backup, and pasted in the first time.
+async function backupScreen(message) {
+  if (!token) return login();
+  fresh = null;
+  show(heading('גיבוי וייבוא'));
+  tabs(backupScreen);
+  const data = await fetched(backupScreen, load);
+  if (!data) return;
+  const failed = note('', 'bad');
+  const copy = button('העתקת כל התוכן', async () => {
+    const done = await copyText(data.kb);
+    copy.textContent = done ? 'הועתק' : 'ההעתקה נכשלה';
+  });
+  const text = el('textarea', { rows: 8, dir: 'auto' });
+  const problem = note('', 'bad');
+  const replace = submit('החלפת כל התוכן');
+  const form = el('form', {}, field('תוכן להדבקה (כל סעיף מתחיל בשורה "## כותרת")', text), problem, replace);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!text.value.trim()) return;
+    if (!window.confirm('כל התוכן הקיים יוחלף, וההיסטוריה תימחק. להמשיך?')) return;
+    replace.disabled = true;
+    try {
+      if (await confirmed('import', { kb: text.value, baseVersion: data.version })) return backupScreen('התוכן הוחלף.');
+    } catch (error) { problem.textContent = error.message; }
+    replace.disabled = false;
+  };
+  show(heading('גיבוי וייבוא'), typeof message === 'string' && note(message, 'good'),
+    note(data.sections.length + ' סעיפים. שמרו מדי פעם עותק של התוכן אצלכם.'),
+    data.sections.length && copy, failed, form);
+  tabs(backupScreen);
+}
+
+nav.unwind(0, () => login());
+</script>
+</body>
+</html>

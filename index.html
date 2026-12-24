@@ -1,70 +1,466 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8">
-<base target="_blank">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>תמריבוט - ניסוי</title>
-<script>
-(function () {
-  const post = (action, value, ok, fail) => fetch("https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec", { method: 'POST', credentials: 'omit',
-    headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, value: value }) })
-    .then(response => response.json()).then(ok, fail);
-  const run = (ok, fail) => ({ withSuccessHandler: f => run(f, fail), withFailureHandler: f => run(ok, f),
-    login: value => post('login', value, ok, fail), content: value => post('content', value, ok, fail) });
-  window.google = { script: { run: run(), history: {
-    push: state => history.pushState(state, ''),
-    setChangeHandler: f => addEventListener('popstate', event => f({ state: event.state })) } } };
-})();
-</script>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font: 17px/1.5 system-ui, Arial, sans-serif; color: #1d2733; background: #f4f6f8; }
-  main { max-width: 560px; margin: 0 auto; }
-  h1 { font-size: 20px; margin: 0 0 12px; }
-  h2 { font-size: 17px; margin: 0 0 6px; }
-  input, button { font: inherit; border-radius: 10px; }
-  input { width: 100%; padding: 12px; border: 1px solid #c5ced8; background: #fff; }
-  button { padding: 10px 16px; border: 0; background: #1f6f5c; color: #fff; }
-  button.row { display: block; width: 100%; margin-top: 8px; text-align: right; background: #fff; color: inherit; border: 1px solid #dde3e9; }
-  .card { margin-top: 12px; padding: 14px; background: #fff; border: 1px solid #dde3e9; border-radius: 12px; }
-  .body { white-space: pre-wrap; }
-  .note { color: #5b6876; font-size: 14px; }
-  [hidden] { display: none !important; }
-  form button { width: 100%; margin-top: 10px; }
-  dl { margin: 0; font-size: 14px; }
-  dt { color: #5b6876; }
-  dd { margin: 0 0 6px; }
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-xAi3FuPeFeq7V5RhhI17kYhufhCd5gEa0lwNxDz+15o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>תמריבוט</title>
+  <style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, "Noto Sans Hebrew", "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-weight: 400;
+  --background: #000000;
+  --surface: #171717;
+  --composer: #1b1b1b;
+  --line: #303030;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --user-message: #4e2f88;
+  --send-button: #7849d1;
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { min-height: 100vh; min-height: 100dvh; background: var(--background); color: var(--text); }
+button, a, input, textarea { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.shell {
+  width: min(100%, 1000px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) max(36px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(36px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.topbar {
+  flex: none;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid #171717;
+}
+.brand-mark {
+  width: 45px;
+  height: 45px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #262626;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+}
+.eyebrow { margin: 0; color: var(--muted); font-size: 11px; }
+.topbar h1 { margin: 0; font-size: 24px; font-weight: 600; }
+.whats-new-open {
+  margin-inline-start: auto;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.whats-new-open:hover { background: var(--surface); }
+.whats-new-open:focus-visible, .whats-new-close:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.whats-new-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: min(80dvh, 680px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  direction: rtl;
+  text-align: start;
+}
+.whats-new-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.whats-new-dialog h2 { margin: 0 0 16px; font-size: 20px; font-weight: 600; }
+.whats-new-section + .whats-new-section { margin-block-start: 18px; }
+.whats-new-section h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.whats-new-section ul { margin: 0; padding-inline-start: 1.35em; }
+.whats-new-section li { margin-block-start: 5px; font-size: 14px; font-weight: 400; line-height: 1.55; }
+.whats-new-close {
+  margin-block-start: 20px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--send-button);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+body.offline-preview .shell { border-top: 1px solid #00D4AA; }
+body.offline-preview .topbar h1 { color: #00D4AA; }
+body.offline-preview .starter-questions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 4px 8px;
+  direction: ltr;
+}
+body.offline-preview .starter-questions[hidden] { display: none; }
+body.offline-preview .starter-questions button {
+  padding: 8px 12px;
+  border: 1px solid #00D4AA;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.status {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.status i { width: 6px; height: 6px; border-radius: 50%; background: #86b59c; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.login-card {
+  width: min(100%, 420px);
+  margin: auto;
+  padding: 24px;
+}
+.icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: #262626;
+  color: var(--text);
+}
+.login-card h2 { margin: 4px 0; font-size: 22px; font-weight: 600; }
+.muted { margin: 6px 0 22px; color: var(--muted); font-size: 14px; }
+label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 400; }
+.input-row { display: flex; gap: 8px; }
+input, textarea { min-width: 0; font: inherit; }
+input {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #454545;
+  border-radius: 12px;
+  background: var(--composer);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+}
+input::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); opacity: 1; }
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  box-shadow: 0 0 0 1000px var(--composer) inset;
+  caret-color: #fff;
+}
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid #757575;
+  outline-offset: 2px;
+}
+.primary, .send {
+  border: 0;
+  background: #404040;
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+}
+.primary { padding: 0 16px; border-radius: 12px; }
+.primary:disabled, .send:disabled { color: #d4d4d4; opacity: 1; cursor: default; }
+.primary span { margin-inline-start: 8px; }
+.error { min-height: 20px; margin: 8px 0 0; color: #ff9a9a; font-size: 12px; }
+.privacy { margin: 18px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
+.chat-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #454545 transparent;
+  padding: 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.clear-history {
+  flex: none;
+  align-self: flex-start;
+  margin: 2px 4px 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.clear-history:hover { color: var(--text); }
+.clear-history:focus-visible { outline: 2px solid #757575; outline-offset: 2px; }
+.logout {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 7px 12px;
+  border: 1px solid #454545;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.logout:disabled { opacity: .65; cursor: wait; }
+.logout:hover { background: var(--surface); }
+.logout:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.logout-error { margin: 0; padding: 0 4px 8px; }
+.message {
+  max-width: 100%;
+  align-self: stretch;
+  padding: 4px 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.message.user {
+  align-self: flex-start;
+  max-width: min(76%, 620px);
+  padding: 12px 17px;
+  border-radius: 22px;
+  background: var(--user-message);
+}
+.message-label { display: none; }
+.message p, .message-content {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+.message-content p { margin: 0; }
+.message-content p + p { margin-block-start: .55em; }
+.message-list { margin: .2em 0; padding-inline-start: 1.35em; }
+.message-list li + li { margin-block-start: .18em; }
+.message bdi, .message a { unicode-bidi: isolate; }
+.message a { color: #c4b5fd; text-decoration: underline; text-underline-offset: 2px; }
+.message .feedback-action {
+  display: inline-block;
+  margin-block-start: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.message .feedback-action:hover, .message .retry-action:hover { color: var(--text); }
+.message .retry-action { display: inline-block; margin-block-start: 7px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; line-height: 1.5; text-align: start; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.message .feedback-action:disabled, .message .retry-action:disabled { color: var(--muted); cursor: not-allowed; opacity: .7; }
+.message .feedback-action:focus-visible, .message .retry-action:focus-visible { outline: 2px solid #757575; outline-offset: 2px; }
+.composer {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+  padding: 8px;
+  border: 1px solid #303030;
+  border-radius: 30px;
+  background: var(--composer);
+  direction: ltr;
+}
+.composer textarea {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  max-height: 112px;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  opacity: 1;
+  padding: 9px 10px;
+  direction: rtl;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-y: hidden;
+}
+.composer textarea::placeholder { color: #a3a3a3; -webkit-text-fill-color: #a3a3a3; opacity: 1; }
+.composer textarea:disabled { color: #fff; -webkit-text-fill-color: #fff; opacity: 1; }
+.composer:focus-within { outline: 2px solid #757575; outline-offset: 2px; }
+.send {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--send-button);
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+.send svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.send:hover:not(:disabled) { background: #895ce0; }
+.send:active:not(:disabled) { transform: scale(.94); }
+.send:disabled { background: #563a85; }
+.send:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .send { transition: none; } }
+.privacy-notice { flex: none; margin: 0 0 6px; padding: 0 8px; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.4; direction: rtl; }
+footer { flex: none; padding: 12px 0; color: var(--muted); text-align: center; font-size: 10px; }
+footer span { color: var(--text); }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+[hidden] { display: none !important; }
+@media (max-width: 520px) {
+  .shell { padding-inline: max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-left)); }
+  .topbar { min-height: 52px; }
+  .messages { padding: 12px 2px; }
+  .message.user { max-width: 86%; }
+  .composer { margin-bottom: 2px; }
+}
+
+.search-region { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-block-start: 12px; overflow-y: auto; }
+.topics { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.topics button { flex: none; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; }
+.results { flex: none; }
+.results details { padding: 12px 14px; margin-block-end: 8px; }
+.results summary { font-size: 17px; font-weight: 600; cursor: pointer; }
+.results p { margin: 10px 0; font-size: 16px; line-height: 1.55; white-space: pre-wrap; }
+.action { display: block; margin-block-end: 8px; padding: 11px; border-radius: 12px; background: var(--send-button); color: var(--text); text-align: center; text-decoration: none; font-size: 15px; }
+.feedback { color: var(--muted); font-size: 12px; }
+.empty { color: var(--muted); }
+.searching { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.skeleton { padding: 14px; margin-block-end: 8px; }
+.skeleton i { display: block; height: 12px; margin-block-end: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--line) 25%, #4a4a4a 50%, var(--line) 75%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+.skeleton i:nth-child(1) { width: 45%; height: 18px; }
+.skeleton i:nth-child(3) { width: 70%; }
+.skeleton i:nth-child(4) { height: 40px; margin-block-end: 0; border-radius: 12px; }
+@keyframes shimmer { from { background-position: 0 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } }
+.admin-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; width: min(100%, 560px); margin-inline: auto; }
+.admin { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 2px; }
+/* The button floats over the list; the space at the end lets the last row scroll above it. */
+.admin.has-fab { padding-bottom: 84px; }
+.fab { transition: opacity 150ms; position: absolute; left: 0; bottom: 12px; width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--send-button); color: var(--text); box-shadow: 0 4px 14px rgb(0 0 0 / 60%); cursor: pointer; }
+.fab svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.admin .row.user { flex-direction: column; align-items: stretch; }
+.admin .code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #9fd8b4; }
+.admin .code b { font-size: 17px; letter-spacing: .5px; user-select: all; }
+.icon-button { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.icon-button:hover { background: var(--surface); color: var(--text); }
+.icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.admin small.bad { color: #ff9a9a; }
+.admin h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.admin .field { display: block; margin-block-end: 10px; }
+.admin .field span { display: block; margin-block-end: 4px; color: var(--muted); font-size: 13px; }
+.admin input, .admin textarea, .admin select { width: 100%; padding: 11px; border: 1px solid #454545; border-radius: 12px; background: var(--composer); color: var(--text); font: inherit; font-size: 16px; }
+.admin .wide, .admin .small { min-height: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.admin .wide { display: block; width: 100%; margin-block-end: 8px; }
+.admin .small { padding: 6px 12px; font-size: 13px; }
+.admin .main { border: 0; background: var(--send-button); }
+.admin .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; margin-block-end: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.admin small { display: block; color: var(--muted); font-size: 12px; }
+.admin .pair { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin .note { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.admin .note.bad { color: #ff9a9a; }
+.admin .note.good { color: #9fd8b4; }
+.admin .preview { padding: 12px 14px; margin-block-end: 8px; }
+.admin .preview.old { opacity: .6; }
+.admin .preview.new { border-color: #9fd8b4; }
+.admin .preview strong { display: block; }
+.admin .preview p { margin: 8px 0; white-space: pre-wrap; }
+.admin .code .note:empty { display: none; }
+.fab.away { opacity: 0; visibility: hidden; }
+.tabs { flex: none; display: flex; width: min(100%, 560px); margin-inline: auto; border-top: 1px solid var(--line); }
+.tabs button { flex: 1; min-height: 52px; border: 0; border-top: 2px solid transparent; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.tabs button[aria-current] { border-top-color: var(--send-button); color: var(--text); font-weight: 600; }
+.admin details { margin-block-end: 10px; }
+.admin summary { padding-block: 8px; color: var(--muted); font-size: 13px; cursor: pointer; }
+.admin .row.tap { text-align: right; width: 100%; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.privacy-hint { display: block; margin-block-start: 6px; font-size: 12px; }
+.admin .main:disabled { opacity: .45; cursor: default; }
+.topbar { max-height: 90px; overflow: hidden; transition: max-height .2s, min-height .2s, padding .2s, opacity .2s, visibility .2s; }
+.topbar.folded { max-height: 0; min-height: 0; padding-block: 0; border-width: 0; opacity: 0; visibility: hidden; }
+.menu { position: fixed; z-index: 10; min-width: 130px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--composer); color: var(--text); font: inherit; font-size: 14px; box-shadow: 0 6px 18px rgb(0 0 0 / 70%); cursor: pointer; }
+.admin .row.tap svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.admin .row.tap { transition: background-color .08s; }
+.admin .row.tap.pressed { background: var(--send-button); }
+@media (prefers-reduced-motion: reduce) { .topbar, .admin .row.tap { transition: none; } }
+.admin .code.demo { justify-content: center; min-height: 56px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.admin .row.tap.added { border-color: #2f6b45; background: #12301f; }
+.admin .row.tap.removed { border-color: #7a2e33; background: #391619; }
+.admin .row.tap.added.pressed, .admin .row.tap.removed.pressed { background: var(--send-button); }
+.diff { margin-block-end: 12px; }
+.diff small { margin: 10px 0 4px; }
+.diff div { display: flex; gap: 8px; padding: 4px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff div.added { background: #12301f; color: #b7ebc9; }
+.diff div.removed { background: #391619; color: #ffc1c1; }
+.diff b { flex: none; width: 10px; font-weight: 700; }
+.diff span { flex: 1; text-align: start; }
 </style>
 </head>
 <body>
-<main>
-  <h1>תמריבוט, ניסוי טכני</h1>
-  <p class="note">התוכן כאן לדוגמה בלבד.</p>
-
-  <form id="login" hidden>
-    <input id="code" type="password" autocomplete="off" placeholder="קוד כניסה" aria-label="קוד כניסה">
-    <button type="submit">כניסה</button>
-    <p id="login-message" class="note" role="alert"></p>
-  </form>
-
-  <section id="app" hidden>
-    <div id="home">
-      <input id="query" type="search" placeholder="מה לחפש?" aria-label="חיפוש">
-      <div id="list"></div>
-    </div>
-    <article id="section" class="card" hidden></article>
-
-    <div class="card">
-      <h2>בדיקות</h2>
-      <dl id="report"></dl>
-      <p><button id="copy" type="button">העתקת תוצאות</button></p>
-      <input id="paste" placeholder="הדביקו כאן כדי לוודא שההעתקה עבדה" aria-label="בדיקת הדבקה">
-      <p><button id="logout" type="button">יציאה</button></p>
-    </div>
-  </section>
-</main>
-
+  <main class="shell">
+    <header class="topbar"><div class="brand-mark" aria-hidden="true">🤖</div><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>תמריבוט</h1></div><button id="logout" class="logout" type="button" hidden>יציאה</button></header>
+    <section id="login" class="card login-card" aria-labelledby="login-title">
+      <div class="icon">✳</div><p class="eyebrow">המידע של הבית שלך</p><h2 id="login-title">שלום, שכנים</h2><p class="muted">מזינים קוד גישה כדי לשאול על הבניין.</p>
+      <form id="access-form"><label for="access-code">קוד גישה</label><div class="input-row"><input id="access-code" name="code" type="password" autocomplete="off" required maxlength="64" placeholder="הקלידו את הקוד"><button class="primary" type="submit">כניסה <span aria-hidden="true">←</span></button></div><p class="error" id="login-error" role="alert"></p></form>
+      <p class="privacy">🔒 הקוד נשאר פרטי ונבדק באופן מאובטח.</p>
+    </section>
+    <section id="app" class="search-region" hidden aria-label="חיפוש מידע על הבניין">
+      <nav id="topics" class="topics" aria-label="נושאים"></nav>
+      <div id="results" class="results" aria-live="polite"></div>
+    </section>
+    <form id="search-form" class="composer" role="search" hidden><label class="visually-hidden" for="query">מה מחפשים?</label><textarea id="query" rows="1" maxlength="200" enterkeyhint="search" placeholder="כתבו את השאלה כאן..."></textarea><button id="go" class="send" type="submit" aria-label="חיפוש" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button></form>
+    <footer><span>תמרי 7</span></footer>
+  </main>
 <script>
 'use strict';
 // Browser-side KB search. Also loaded by node --test.
@@ -151,181 +547,342 @@
   const api = { parse, search, words, terms };
   if (typeof module !== 'undefined') module.exports = api; else root.KbSearch = api;
 })(this);
-
 </script>
 <script>
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const KEY = 'tamari-pilot';
-  const DAY = 24 * 60 * 60 * 1000;
-  let sections = [];
-  const facts = { restored: 'לא', server: 'ממתין', size: '', search: 'לא נבדק', backs: 0, copy: 'לא נבדק', storage: 'תקין' };
-
-  function load() {
-    try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; }
-    catch (error) { facts.storage = 'חסום'; return {}; }
-  }
-  function save(data) {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); }
-    catch (error) { facts.storage = 'חסום'; }
-  }
-  let saved = load();
-
-  function call(name, argument, done) {
-    const started = Date.now();
-    google.script.run
-      .withSuccessHandler(result => { facts.server = (Date.now() - started) + ' מילישניות'; done(result); report(); })
-      .withFailureHandler(() => { facts.server = 'נכשל'; done({ ok: false, error: 'network' }); report(); })
-      [name](argument);
-  }
-
-  function report() {
-    const days = saved.loginAt ? Math.floor((Date.now() - saved.loginAt) / DAY) : 0;
-    const rows = [
-      ['נכנסתם מהזיכרון, בלי קוד', facts.restored],
-      ['ימים מאז ההקלדה של הקוד', String(days)],
-      ['פתיחות מאז ההקלדה של הקוד', String(saved.opens || 0)],
-      ['שמירה במכשיר', facts.storage],
-      ['זמן תשובה מהשרת', facts.server],
-      ['גודל התוכן', facts.size],
-      ['זמן חיפוש', facts.search],
-      ['לחיצות חזרה שזוהו', String(facts.backs)],
-      ['העתקה', facts.copy],
-      ['מכשיר', /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : 'אחר']
-    ];
-    $('report').replaceChildren(...rows.flatMap(([name, value]) => {
-      const dt = document.createElement('dt');
-      const dd = document.createElement('dd');
-      dt.textContent = name;
-      dd.textContent = value;
-      return [dt, dd];
-    }));
-  }
-
-  function element(tag, text, className) {
-    const node = document.createElement(tag);
-    node.textContent = text;
-    if (className) node.className = className;
-    return node;
-  }
-
-  function list() {
-    const query = $('query').value.trim();
-    const started = performance.now();
-    const shown = query ? KbSearch.search(sections, $('query').value) : sections;
-    if (query) facts.search = Math.round(performance.now() - started) + ' מילישניות';
-    $('list').replaceChildren(...shown.map(section => {
-      const row = element('button', section.title, 'row');
-      row.type = 'button';
-      row.onclick = () => {
-        const index = sections.indexOf(section);
-        google.script.history.push({ section: index });
-        view(index);
-      };
-      return row;
-    }));
-    if (!shown.length) $('list').append(element('p', 'לא נמצאו תוצאות', 'note'));
-  }
-
-  function view(index) {
-    const section = sections[index];
-    $('home').hidden = Boolean(section);
-    $('section').hidden = !section;
-    if (!section) return;
-    const links = section.links.map(link => {
-      const anchor = element('a', link.label);
-      anchor.href = link.url;
-      anchor.rel = 'noopener noreferrer';
-      const line = document.createElement('p');
-      line.append(anchor);
-      return line;
-    });
-    $('section').replaceChildren(element('h2', section.title), element('div', section.text, 'body'), ...links,
-      element('p', 'עכשיו לחצו על "חזרה" של הטלפון או הדפדפן.', 'note'));
-    window.scrollTo(0, 0);
-  }
-
-  function showApp(kb) {
-    sections = KbSearch.parse(kb);
-    facts.size = Math.round(new Blob([kb]).size / 1024) + 'KB';
-    $('login').hidden = true;
-    $('app').hidden = false;
-    list();
-    report();
-  }
-
-  function showLogin(message) {
-    saved = {};
-    try { localStorage.removeItem(KEY); } catch (error) { facts.storage = 'חסום'; }
-    $('app').hidden = true;
-    $('login').hidden = false;
-    $('login-message').textContent = message || '';
-  }
-
-  const MESSAGES = {
-    wrong: 'הקוד שגוי',
-    blocked: 'יותר מדי ניסיונות. נסו שוב בעוד 10 דקות.',
-    setup: 'הניסוי עוד לא הוגדר: חסר קוד בהגדרות הפרויקט.',
-    network: 'אין חיבור לשרת. נסו שוב.'
-  };
-
-  $('login').onsubmit = event => {
-    event.preventDefault();
-    $('login-message').textContent = 'בודק...';
-    call('login', $('code').value, result => {
-      if (!result.ok) return showLogin(MESSAGES[result.error]);
-      $('code').value = '';
-      saved = { token: result.token, expires: result.expires, loginAt: Date.now(), opens: 0 };
-      save(saved);
-      call('content', saved.token, answer => {
-        if (!answer.ok) return showLogin(MESSAGES[answer.error]);
-        saved.kb = answer.kb;
-        save(saved);
-        showApp(answer.kb);
-      });
-    });
-  };
-
-  $('query').oninput = () => { list(); report(); };
-  $('logout').onclick = () => showLogin();
-
-  $('copy').onclick = () => {
-    const text = [...$('report').children].reduce((out, node) => out + node.textContent + (node.tagName === 'DT' ? ': ' : '\n'), '');
-    const done = method => { facts.copy = method; report(); };
-    const fallback = () => {
-      const area = document.createElement('textarea');
-      area.value = text;
-      document.body.append(area);
-      area.select();
-      const copied = document.execCommand('copy');
-      area.remove();
-      done(copied ? 'עבדה (שיטה ישנה)' : 'נכשלה');
-    };
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done('עבדה'), fallback);
-    else fallback();
-  };
-
-  google.script.history.setChangeHandler(event => {
-    facts.backs += 1;
-    const state = event.state || {};
-    view(typeof state.section === 'number' ? state.section : -1);
-    report();
+'use strict';
+// Makes the browser's and the phone's Back button work between screens.
+// Kept apart because Apps Script would need google.script.history instead.
+function createNav() {
+  let stack = [() => {}];
+  let depth = 0;
+  let overlay = null;
+  history.replaceState({ depth: 0 }, '');
+  addEventListener('popstate', event => {
+    if (overlay) {
+      const close = overlay;
+      overlay = null;
+      event.stopImmediatePropagation();
+      close();
+      return;
+    }
+    depth = Math.min(event.state?.depth || 0, stack.length - 1);
+    stack[depth](true);
   });
+  return {
+    get depth() { return depth; },
+    // close runs when Back is pressed, or after dismiss().
+    open(close) { overlay = close; history.pushState({ depth }, ''); },
+    dismiss() { if (overlay) history.back(); },
+    // A screen one level deeper than the current one.
+    push(screen) {
+      depth += 1;
+      stack.length = depth;
+      stack.push(screen);
+      history.pushState({ depth }, '');
+      screen();
+    },
+    // Returns to a level and shows the given screen there; deeper screens are forgotten.
+    unwind(level, screen) {
+      let steps = depth - level;
+      if (overlay) { overlay(); overlay = null; steps += 1; }
+      stack.length = level;
+      stack.push(screen);
+      if (steps > 0) history.go(-steps); // popstate shows it.
+      else screen();
+    },
+    back() { history.back(); }
+  };
+}
 
-  if (saved.token && saved.expires > Date.now() && saved.kb) {
-    facts.restored = 'כן';
-    saved.opens = (saved.opens || 0) + 1;
-    save(saved);
-    showApp(saved.kb);
-    call('content', saved.token, answer => {
-      if (answer.ok) { saved.kb = answer.kb; save(saved); }
-      else if (answer.error === 'denied') showLogin('צריך להקליד את הקוד מחדש.');
-    });
-  } else {
-    showLogin();
+// The exit button opens a one-item menu; only that item signs out.
+function confirmExit(nav, button, leave) {
+  let menu = null;
+  let after = null;
+  const close = () => {
+    menu?.remove();
+    menu = null;
+    button.ariaExpanded = 'false';
+    const run = after;
+    after = null;
+    run?.();
+  };
+  button.onclick = () => {
+    if (menu) return nav.dismiss();
+    menu = Object.assign(document.createElement('button'), { type: 'button', className: 'menu', textContent: 'אישור יציאה' });
+    menu.onclick = () => { after = leave; nav.dismiss(); };
+    const box = button.getBoundingClientRect();
+    menu.style.top = `${box.bottom + 6}px`;
+    menu.style.left = `${box.left}px`;
+    document.body.append(menu);
+    button.ariaExpanded = 'true';
+    nav.open(close);
+  };
+  // A tap elsewhere only closes the menu; it does not reach what is underneath.
+  addEventListener('click', event => {
+    if (!menu || menu.contains(event.target) || button.contains(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    nav.dismiss();
+  }, true);
+  for (const type of ['wheel', 'touchmove', 'scroll']) addEventListener(type, () => { if (menu) nav.dismiss(); }, { capture: true, passive: true });
+  addEventListener('keydown', event => { if (menu && event.key === 'Escape') nav.dismiss(); });
+}
+
+// Folds the header away while scrolling down and brings it back on any scroll up.
+function foldingHeader(scroller, header, allowed = () => true) {
+  let last = 0;
+  let travel = 0;
+  let locked = 0;
+  const set = folded => {
+    if (header.classList.contains('folded') === folded) return;
+    header.classList.toggle('folded', folded);
+    // Folding resizes the list, which scrolls by itself for a moment.
+    locked = Date.now() + 300;
+    travel = 0;
+  };
+  scroller.addEventListener('scroll', () => {
+    const top = scroller.scrollTop;
+    const moved = top - last;
+    last = top;
+    if (top <= 0) return set(false);
+    if (Date.now() < locked) return;
+    travel = Math.sign(moved) === Math.sign(travel) ? travel + moved : moved;
+    if (travel < -8) set(false);
+    // A short list is left alone, so it cannot flicker.
+    else if (travel > 24 && allowed() && scroller.scrollHeight - scroller.clientHeight > 160) set(true);
+  }, { passive: true });
+  return { reset() { last = 0; travel = 0; locked = 0; header.classList.remove('folded'); } };
+}
+</script>
+<script>
+'use strict';
+// The one way to the server: no Google cookies, and text/plain so no preflight is needed.
+const API_URL = "https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec";
+async function call(action, data, token) {
+  const response = await fetch(API_URL, {
+    method: 'POST', credentials: 'omit', cache: 'no-store',
+    headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...data, action, token })
+  });
+  return response.json(); // Throws when the server did not answer with JSON.
+}
+</script>
+<script>
+'use strict';
+// The server issues the session and checks it whenever the content is requested.
+const SESSION_KEY = 'tamari7-expires';
+const TOKEN_KEY = 'tamari7-token';
+// The resident keeps a local copy; the server is asked only whether it changed.
+const COPY_KEY = 'tamari7-kb';
+const CHECK_MS = 10 * 60 * 1000;
+let checkedAt = 0;
+let formUrl = ''; // Arrives from the server after signing in.
+const $ = selector => document.querySelector(selector);
+const login = $('#login');
+const app = $('#app');
+const query = $('#query');
+const results = $('#results');
+// Long enough for slow typists; the search button skips it.
+const DEBOUNCE_MS = 2500;
+const SUBMIT_MS = 1000;
+const nav = createNav();
+const header = foldingHeader(app, $('.topbar'));
+let sections = [];
+let pending = 0;
+
+function element(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+function card(section, open, question) {
+  const node = element('details', { className: 'card', open });
+  node.append(element('summary', { textContent: section.title }), element('p', { textContent: section.text }));
+  for (const link of section.links) node.append(element('a', { className: 'action', textContent: link.label, href: link.url, target: '_blank', rel: 'noopener noreferrer' }));
+  if (formUrl) {
+    const form = new URL(formUrl);
+    form.searchParams.set('entry.1136053456', question || section.title);
+    form.searchParams.set('entry.655595634', section.title);
+    node.append(element('a', { className: 'feedback', textContent: 'לא עזר? ספרו לנו', href: form.href, target: '_blank', rel: 'noopener noreferrer' }));
   }
-})();
+  return node;
+}
+
+function skeleton() {
+  const node = element('div', { className: 'card skeleton' });
+  node.setAttribute('aria-hidden', 'true');
+  node.append(element('i', {}), element('i', {}), element('i', {}), element('i', {}));
+  return node;
+}
+
+// Keeps one continuous skeleton while the resident is still typing.
+function wait(ms) {
+  clearTimeout(pending);
+  $('#topics').hidden = true;
+  if (!results.hasAttribute('aria-busy')) {
+    results.setAttribute('aria-busy', 'true');
+    results.replaceChildren(element('p', { className: 'searching', textContent: 'מחפש…' }), skeleton(), skeleton());
+  }
+  pending = setTimeout(() => { render(); reportMissed(); }, ms);
+}
+
+// Back from an answer returns to the topics.
+function openView() { if (!nav.depth) nav.push(() => {}); }
+
+function showTopics() {
+  header.reset();
+  clearTimeout(pending); results.removeAttribute('aria-busy'); results.replaceChildren();
+  query.value = ''; resizeQuery(); $('#go').disabled = true; $('#topics').hidden = false; app.scrollTop = 0;
+}
+addEventListener('popstate', () => { if (!nav.depth && !app.hidden) showTopics(); });
+
+// Ends the session on the 30th day even if the app stayed open.
+function alive() {
+  if (Number(localStorage.getItem(SESSION_KEY)) > Date.now()) return true;
+  showLogin();
+  return false;
+}
+
+function searchable() { return KbSearch.words(query.value).length > 0; }
+
+// Same growth as the original composer: one line, up to 112px.
+function resizeQuery() {
+  query.style.height = 'auto';
+  query.style.height = `${Math.min(query.scrollHeight, 112)}px`;
+  query.style.overflowY = query.scrollHeight > 112 ? 'auto' : 'hidden';
+}
+
+function onType() {
+  if (!alive()) return;
+  check();
+  resizeQuery();
+  $('#go').disabled = !searchable();
+  if (searchable()) { openView(); wait(DEBOUNCE_MS); }
+  else if (!query.value && nav.depth) nav.back();
+  else render();
+}
+
+function render() {
+  clearTimeout(pending);
+  results.removeAttribute('aria-busy');
+  app.scrollTop = 0;
+  const found = KbSearch.search(sections, query.value);
+  results.replaceChildren(...found.map((section, index) => card(section, index === 0, query.value.trim())));
+  $('#topics').hidden = found.length > 0; // Leave the screen to the answers while searching.
+  if (!found.length && KbSearch.words(query.value).length) {
+    results.append(element('p', { className: 'empty', textContent: 'אין לנו מידע מאומת על זה. אפשר לבחור נושא למעלה, או לפנות לוועד.' }));
+    results.lastChild.append(element('small', { className: 'privacy-hint', textContent: 'טקסט החיפוש נשמר בלי זהות, כדי לשפר את החיפוש.' }));
+  }
+}
+
+// Only the text of a search that found nothing is sent, once per visit.
+const reported = new Set();
+function reportMissed() {
+  const text = query.value.trim();
+  if (app.hidden || !searchable() || reported.has(text) || KbSearch.search(sections, text).length) return;
+  reported.add(text);
+  call('missed-add', { text }, localStorage.getItem(TOKEN_KEY)).catch(() => {});
+}
+
+function savedCopy() {
+  try { return JSON.parse(localStorage.getItem(COPY_KEY)); } catch { return null; }
+}
+
+function useKb(kb) {
+  sections = KbSearch.parse(kb);
+  $('#topics').replaceChildren(...sections.map(section => {
+    const chip = element('button', { type: 'button', textContent: section.title });
+    chip.addEventListener('click', () => { if (!alive()) return; openView(); check(); clearTimeout(pending); results.removeAttribute('aria-busy'); query.value = ''; resizeQuery(); $('#go').disabled = true; app.scrollTop = 0; results.replaceChildren(card(section, true, '')); });
+    return chip;
+  }));
+  // Never interrupt a resident who is typing; the pending search uses the new text.
+  if (!results.hasAttribute('aria-busy') && searchable()) render();
+}
+
+// Asks for the version on opening, and later at most every 10 minutes.
+async function check(force) {
+  if (app.hidden || !alive() || (!force && Date.now() - checkedAt < CHECK_MS)) return;
+  checkedAt = Date.now();
+  try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const answer = await call('sync', { version: savedCopy()?.version }, token);
+    // Signed out, or signed in again, while the answer was on its way.
+    if (app.hidden || token !== localStorage.getItem(TOKEN_KEY)) return;
+    // The residents' code changed, or the server no longer accepts this session.
+    if (answer.denied) return showLogin('צריך להיכנס שוב עם קוד הגישה.');
+    if (!answer.ok) throw new Error();
+    formUrl = answer.form;
+    if (answer.kb === undefined) return;
+    localStorage.setItem(COPY_KEY, JSON.stringify({ version: answer.version, kb: answer.kb, form: formUrl }));
+    useKb(answer.kb);
+  } catch {
+    // No network: keep working with the copy.
+    if (!sections.length) results.replaceChildren(element('p', { className: 'empty', textContent: 'לא ניתן לטעון את המידע. רעננו ונסו שוב.' }));
+  }
+}
+
+function showApp() {
+  login.hidden = true; app.hidden = false; $('#search-form').hidden = false; $('#logout').hidden = false;
+  const copy = savedCopy();
+  if (copy) { formUrl = copy.form || ''; useKb(copy.kb); }
+  return check(true);
+}
+
+function showLogin(message = '') {
+  header.reset();
+  $('#login-error').textContent = message;
+  if (nav.depth) nav.unwind(0, () => {});
+  for (const key of [SESSION_KEY, TOKEN_KEY, COPY_KEY]) localStorage.removeItem(key);
+  sections = []; formUrl = ''; $('#topics').replaceChildren();
+  app.hidden = true; $('#search-form').hidden = true; $('#logout').hidden = true; login.hidden = false;
+  clearTimeout(pending); results.removeAttribute('aria-busy');
+  query.value = ''; $('#go').disabled = true; results.replaceChildren(); $('#topics').hidden = false; $('#access-form').reset();
+}
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+
+$('#access-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const enter = $('#access-form button');
+  if (enter.disabled) return;
+  enter.disabled = true;
+  $('#login-error').textContent = 'בודק…';
+  try {
+    const answer = await call('login', { kind: 'resident', code: $('#access-code').value });
+    if (!answer.ok) { $('#login-error').textContent = answer.error; return; }
+    localStorage.setItem(TOKEN_KEY, answer.token);
+    localStorage.setItem(SESSION_KEY, String(answer.expires));
+  } catch {
+    $('#login-error').textContent = 'אין חיבור. נסו שוב.';
+    return;
+  } finally {
+    enter.disabled = false;
+  }
+  $('#login-error').textContent = '';
+  $('#access-form').reset();
+  showApp().then(() => query.focus());
+});
+confirmExit(nav, $('#logout'), () => showLogin());
+query.addEventListener('input', onType);
+query.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('#search-form').requestSubmit(); }
+});
+// The button and the keyboard's search key both submit the form.
+$('#search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!searchable() || !alive()) return;
+  openView();
+  query.blur(); // Close the phone keyboard so the answers are visible.
+  wait(SUBMIT_MS);
+});
+if (Number(localStorage.getItem(SESSION_KEY)) > Date.now() && localStorage.getItem(TOKEN_KEY)) showApp(); else showLogin();
+
+// A tap anywhere on the bar starts typing. When the bar was idle, the previous
+// text is selected so the next key starts a new search; later taps move the cursor.
+let wasFocused = false;
+$('#search-form').addEventListener('pointerdown', () => { wasFocused = document.activeElement === query; });
+$('#search-form').addEventListener('click', event => {
+  if (event.target.closest('button') || wasFocused) return;
+  query.focus();
+  query.select();
+});
 </script>
 </body>
 </html>
