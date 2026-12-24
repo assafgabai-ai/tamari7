@@ -2,10 +2,10 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-A63x0v8pfRUXH0AuCYVAyDjZRDaegrUbSBHu9qzne9E=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-xRR/8Zp1PakbbBr/7FYIirXkjNBVRToGk/f5NuQv6uU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-sOAe+b34NgCHA0IeRWwlqY++M7/ZlQsQMU+nf4BHuvY=' 'sha256-702r7O+rKKSfYBsus9YOerHSk9A9ZMpDfl1zZ4JELzE=' 'sha256-R5Bn5IM1lIQ8dkWs+EWG98r6Xvp0CJLwAEu5vdNWtJg=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-NfFRx+C8AGliUhM6M+FYLCrGuhNCZDtChVq/YCVmnH8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
-  <title>ניהול המידע | תמריבוט</title>
+  <title>ניהול תוכן | תמריבוט</title>
   <style>
 :root {
   color-scheme: dark;
@@ -453,7 +453,7 @@ footer span { color: var(--text); }
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div class="brand-mark" aria-hidden="true">🤖</div><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>ניהול המידע</h1></div><button id="logout" class="logout" type="button" hidden>יציאה</button></header>
+    <header class="topbar"><div class="brand-mark" aria-hidden="true">🤖</div><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>ניהול תוכן</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button></header>
     <div class="admin-wrap"><section id="view" class="admin" aria-live="polite"></section><button id="fab" class="fab" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <nav id="tabs" class="tabs" aria-label="ניווט" hidden></nav>
   </main>
@@ -561,16 +561,16 @@ footer span { color: var(--text); }
     const text = String(kb || '').replace(/\r\n/g, '\n');
     const parts = text.split(/^(?=##\s)/m);
     const preamble = /^##\s/.test(parts[0]) ? '' : parts.shift();
-    if (preamble.trim()) problems.push('יש טקסט לפני הסעיף הראשון, והוא לא יוצג לאף אחד.');
-    if (!parts.length) problems.push('אין אף סעיף. כל סעיף מתחיל בשורה "## כותרת".');
+    if (preamble.trim()) problems.push('יש טקסט לפני הנושא הראשון, והוא לא יוצג לאף אחד.');
+    if (!parts.length) problems.push('אין אף נושא. כל נושא מתחיל בשורה "## כותרת".');
     const seen = new Set();
     for (const part of parts) {
       const [first, ...rest] = part.trim().split('\n');
       const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
-      const name = title ? `בסעיף "${title}"` : 'בסעיף ללא כותרת';
+      const name = title ? `בנושא "${title}"` : 'בנושא ללא כותרת';
       const raw = rest.join('\n');
       const body = raw.replace(/^(מילים|נושא):.*$/gm, '').trim();
-      if (!title) problems.push('יש סעיף ללא כותרת.');
+      if (!title) problems.push('יש נושא ללא כותרת.');
       if (seen.has(title)) problems.push(`הכותרת "${title}" מופיעה פעמיים.`);
       seen.add(title);
       if (!body) problems.push(`${name} חסר תוכן.`);
@@ -613,17 +613,17 @@ footer span { color: var(--text); }
   function revert(kb, { before, after }) {
     const { preamble, parts } = split(kb);
     const index = after ? parts.findIndex(part => titleOf(part) === titleOf(after)) : -1;
-    if (after && index < 0) throw new Error('הסעיף בוטל או שמו שונה מאז. בטלו קודם את השינוי המאוחר יותר.');
+    if (after && index < 0) throw new Error('הנושא נמחק או ששמו שונה מאז. צריך לבטל קודם את השינוי המאוחר יותר.');
     if (after) parts.splice(index, 1, ...(before ? [before] : []));
     else {
-      if (parts.some(part => titleOf(part) === titleOf(before))) throw new Error('כבר יש סעיף בכותרת הזו.');
+      if (parts.some(part => titleOf(part) === titleOf(before))) throw new Error('כבר יש נושא בכותרת הזו.');
       const next = parts.findIndex(part => numberOf(part) > numberOf(before));
       parts.splice(next < 0 ? parts.length : next, 0, before);
     }
     return join(preamble, parts);
   }
 
-  const FIELDS = [['topic', 'נושא'], ['title', 'כותרת'], ['text', 'תוכן'], ['words', 'מילים לחיפוש']];
+  const FIELDS = [['topic', 'קטגוריה'], ['title', 'כותרת'], ['text', 'תוכן'], ['words', 'מילים לחיפוש']];
   function fieldsOf(block) {
     if (!block) return {};
     const meta = name => ((block.match(new RegExp(`^${name}:[ \\t]*(.*)$`, 'm')) || [])[1] || '').trim();
@@ -659,12 +659,12 @@ footer span { color: var(--text); }
 
   function applyChange(kb, change) {
     const text = String(kb).replace(/\r\n/g, '\n');
-    if (change.baseVersion !== version(text)) throw new Error('מישהו אחר פרסם בינתיים. חזרו לרשימה ופתחו את הסעיף מחדש.');
+    if (change.baseVersion !== version(text)) throw new Error('מישהו אחר עדכן בינתיים. צריך לחזור לרשימה ולפתוח את הנושא מחדש.');
     const parts = text.split(/^(?=##\s)/m);
     const preamble = /^##\s/.test(parts[0]) ? '' : parts.shift();
     const index = parts.findIndex(part => titleOf(part) === change.target);
     if (!['add', 'update', 'remove'].includes(change.action)) throw new Error('פעולה לא מוכרת.');
-    if (change.action !== 'add' && index < 0) throw new Error('הסעיף לא נמצא.');
+    if (change.action !== 'add' && index < 0) throw new Error('הנושא לא נמצא.');
     if (change.action === 'remove') parts.splice(index, 1);
     else {
       const s = change.section;
@@ -742,7 +742,7 @@ function confirmExit(nav, button, leave) {
   };
   button.onclick = () => {
     if (menu) return nav.dismiss();
-    menu = Object.assign(document.createElement('button'), { type: 'button', className: 'menu', textContent: 'אישור יציאה' });
+    menu = Object.assign(document.createElement('button'), { type: 'button', className: 'menu', textContent: 'כן, להתנתק' });
     menu.onclick = () => { after = leave; nav.dismiss(); };
     const box = button.getBoundingClientRect();
     menu.style.top = `${box.bottom + 6}px`;
@@ -868,7 +868,7 @@ function openTab(target) {
   else nav.push(target);
 }
 function tabs(active) {
-  const items = [['סעיפים', home], ['היסטוריה', historyScreen], me.owner && ['עורכים', editorsScreen], me.owner && ['קוד דיירים', residentCodeScreen], me.owner && ['גיבוי', backupScreen]];
+  const items = [['נושאים', home], ['שינויים', historyScreen], me.owner && ['עורכים', editorsScreen], me.owner && ['כניסת דיירים', residentCodeScreen], me.owner && ['גיבוי וטעינה', backupScreen]];
   tabBar.replaceChildren(...items.filter(Boolean).map(([label, target]) => {
     const tab = button(label, guard(() => openTab(target)), '');
     if (target === active) tab.ariaCurrent = 'page';
@@ -878,7 +878,7 @@ function tabs(active) {
 }
 
 async function api(action, data) {
-  const answer = await call(action, data, token).catch(() => { throw new Error('אין חיבור לשרת. נסו שוב.'); });
+  const answer = await call(action, data, token).catch(() => { throw new Error('אין חיבור. כדאי לנסות שוב.'); });
   if (answer.ok) return answer;
   if (answer.denied) expel(answer.error);
   throw new Error(answer.error, { cause: answer });
@@ -925,7 +925,7 @@ function login(message) {
   if (token) return; // Forward after signing in changes nothing.
   const code = el('input', { type: 'password', autocomplete: 'off', maxLength: 64, required: true });
   const enter = submit('כניסה');
-  const form = el('form', {}, field('קוד עורך אישי', code), enter);
+  const form = el('form', {}, field('הקוד האישי שלך', code), enter);
   form.onsubmit = async event => {
     event.preventDefault();
     if (enter.disabled) return;
@@ -952,7 +952,7 @@ async function fetched(again, job) {
     return ticket === screen ? data : null;
   } catch {
     view.querySelector('.loading')?.remove();
-    if (ticket === screen && token) view.append(note('הטעינה נכשלה. ייתכן שאין חיבור או שהשרת לא עודכן.', 'bad'), button('נסו שוב', again, 'wide main'));
+    if (ticket === screen && token) view.append(note('לא הצלחנו לטעון. כדאי לבדוק את החיבור ולנסות שוב.', 'bad'), button('לנסות שוב', again, 'wide main'));
     return null;
   }
 }
@@ -984,6 +984,7 @@ function showTip(anchor, text) {
   addEventListener('scroll', close, true);
 }
 
+const nameOf = name => name === 'Admin' ? 'מנהל ראשי' : name;
 // Every date in the Admin is written the same way: 25/12/2026, in the device's time.
 const two = number => String(number).padStart(2, '0');
 const dayOf = date => `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()}`;
@@ -994,7 +995,7 @@ function markLine(mark) {
   if (!mark) return null;
   return el('small', { className: 'marks' }, ...MARKS.filter(([key]) => mark[key]).map(([key, label, icon]) => {
     const { at, by } = mark[key];
-    const full = fullMark(label, by, new Date(at));
+    const full = fullMark(label, nameOf(by), new Date(at));
     const item = el('span', { title: full });
     // A phone has no hover: a tap on the mark shows the same text and does not open the section.
     item.onclick = event => { event.stopPropagation(); showTip(item, full); };
@@ -1002,7 +1003,7 @@ function markLine(mark) {
     item.firstChild.setAttribute('aria-label', label);
     item.firstChild.setAttribute('role', 'img');
     item.firstChild.removeAttribute('aria-hidden');
-    item.append(el('bdi', { textContent: by }), ' ', dayOf(new Date(at)));
+    item.append(el('bdi', { textContent: nameOf(by) }), ' ', dayOf(new Date(at)));
     return item;
   }));
 }
@@ -1024,13 +1025,13 @@ async function home() {
   flash = '';
   show(
     message && note(message, 'good'),
-    missed.length && button(`חיפושים ללא תשובה (${missed.length})`, guard(() => nav.push(missedScreen))),
-    !data.sections.length && note('עוד אין סעיפים. אפשר להוסיף כאן, או להדביק את כל התוכן בלשונית "גיבוי".'),
+    missed.length && button(`שאלות בלי תשובה (${missed.length})`, guard(() => nav.push(missedScreen))),
+    !data.sections.length && note('עוד אין נושאים. אפשר להוסיף כאן, או לטעון את כל התוכן בלשונית "גיבוי וטעינה".'),
     ...data.sections.map(section => tapRow(section.title, section.topic, guard(() => openForm(data, section)), '',
       markLine(Object.hasOwn(data.marks, section.title) && data.marks[section.title])))
   );
   tabs(home);
-  fab('סעיף חדש', guard(() => openForm(data, null)));
+  fab('נושא חדש', guard(() => openForm(data, null)));
 }
 
 // The draft lives outside the screen, so Back from the preview keeps what was typed.
@@ -1051,16 +1052,16 @@ function openForm(data, section) {
       nav.push(() => preview(change, data.kb, next));
     });
     show(
-      heading(section ? 'עריכת סעיף' : 'סעיף חדש'),
-      field('נושא', bind(topic, 'topic')),
+      heading(section ? 'עריכת נושא' : 'נושא חדש'),
+      field('קטגוריה', bind(topic, 'topic')),
       field('כותרת', bind(el('input', { maxLength: 80 }), 'title')),
-      field('התוכן שהדיירים יראו', bind(el('textarea', { rows: 6, maxLength: 3000 }), 'text')),
+      field('מה הדיירים יראו', bind(el('textarea', { rows: 6, maxLength: 3000 }), 'text')),
       note('קישור כותבים כך: [שם הכפתור](https://...)'),
-      el('details', {}, el('summary', { textContent: 'הגדרות חיפוש (לא חובה)' }),
-        field('מילים נוספות שדייר עשוי להקליד, מופרדות בפסיק', bind(el('input', { maxLength: 300 }), 'words'))),
+      el('details', {}, el('summary', { textContent: 'עזרה לחיפוש (לא חובה)' }),
+        field('מילים שדיירים עשויים לחפש (מופרדות בפסיק)', bind(el('input', { maxLength: 300 }), 'words'))),
       ...problems.map(p => note(p, 'bad')),
-      button('תצוגה מקדימה ופרסום', open(section ? 'update' : 'add'), 'wide main'),
-      section && button('ביטול הסעיף', open('remove')),
+      button('המשך לבדיקה', open(section ? 'update' : 'add'), 'wide main'),
+      section && button('מחיקת הנושא', open('remove')),
       button('חזרה', () => nav.back())
     );
   };
@@ -1081,11 +1082,11 @@ function preview(change, kb, next) {
   const before = change.action === 'add' ? '' : KbEditor.blockOf(kb, change.target);
   const after = removing ? '' : KbEditor.blockOf(next, title);
   const shown = !removing && KbSearch.parse(next).find(s => s.title === title);
-  const confirm = button(removing ? 'אישור הביטול' : 'אישור ופרסום', async () => {
+  const confirm = button(removing ? 'כן, למחוק' : 'פרסום', async () => {
     confirm.disabled = true;
     try {
       if (!await publish(change)) { confirm.disabled = false; return; }
-      flash = 'פורסם. דייר יראה את זה בפתיחה הבאה, או תוך 10 דקות.';
+      flash = 'פורסם ✓ הדיירים יראו את זה תוך כ-10 דקות.';
       nav.unwind(0, home);
     } catch (error) {
       confirm.disabled = false;
@@ -1093,10 +1094,10 @@ function preview(change, kb, next) {
     }
   }, 'wide main');
   const changes = diffBox(before, after, { whole: true });
-  const headline = { add: 'בדקו את הסעיף החדש', update: 'בדקו את השינוי', remove: 'הסעיף הזה יוסר' }[change.action];
+  const headline = { add: 'נושא חדש, רגע לפני פרסום', update: 'השינוי, רגע לפני פרסום', remove: 'הנושא הזה יימחק' }[change.action];
   show(heading(headline),
     note(KbEditor.titleOf(after || before)),
-    changes.childElementCount ? changes : note('אין שינוי בסעיף.'),
+    changes.childElementCount ? changes : note('אין שינוי בנושא.'),
     shown && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), card(shown)),
     confirm,
     button('חזרה לתיקון', () => nav.back()));
@@ -1104,12 +1105,12 @@ function preview(change, kb, next) {
 
 async function missedScreen(message) {
   if (!token) return login();
-  show(heading('חיפושים ללא תשובה'));
+  show(heading('שאלות בלי תשובה'));
   tabs(home);
   const list = await fetched(missedScreen, () => api('missed').then(answer => answer.items));
   if (!list) return;
-  show(heading('חיפושים ללא תשובה'), typeof message === 'string' && note(message, 'good'),
-    note('נשמר רק טקסט החיפוש, בלי זהות, עד 30 יום. לחצו על חיפוש כדי לשייך אותו לסעיף.'),
+  show(heading('שאלות בלי תשובה'), typeof message === 'string' && note(message, 'good'),
+    note('נשמר רק טקסט החיפוש, בלי שם, עד 30 יום. לחיצה על שאלה מחברת אותה לנושא.'),
     !list.length && note('אין כרגע.'),
     ...list.map(item => tapRow(item.text, item.count === 1 ? 'פעם אחת' : `${item.count} פעמים`, guard(() => nav.push(() => assignScreen(item))))),
     button('חזרה', () => nav.back()));
@@ -1118,14 +1119,14 @@ async function missedScreen(message) {
 
 async function assignScreen(item) {
   if (!token) return login();
-  show(heading('שיוך לסעיף'));
+  show(heading('חיבור לנושא קיים'));
   const data = await fetched(() => assignScreen(item), load);
   if (!data) return;
   const target = el('select', {}, ...data.sections.map(s => el('option', { textContent: s.title })));
   const words = el('input', { value: KbSearch.terms(item.text).join(', '), maxLength: 200 });
   const problem = note('', 'bad');
   const done = text => nav.unwind(1, () => missedScreen(text));
-  const form = el('form', {}, field('לאיזה סעיף התכוון הדייר?', target), field('מילים שיתווספו לחיפוש', words), problem, submit('שיוך ופרסום'));
+  const form = el('form', {}, field('לאיזה נושא התכוון הדייר?', target), field('מילים שיתווספו לחיפוש', words), problem, submit('הוספה ופרסום'));
   form.onsubmit = async event => {
     event.preventDefault();
     const section = data.sections.find(s => s.title === target.value);
@@ -1136,11 +1137,11 @@ async function assignScreen(item) {
     try {
       if (!await publish(change)) return;
       await api('missed-delete', { text: item.text });
-      done('שויך ופורסם.');
+      done('נוסף ופורסם.');
     } catch (error) { problem.textContent = error.message; }
   };
-  show(heading('שיוך לסעיף'), note(`דייר חיפש: ${item.text}`), form,
-    button('לא רלוונטי, מחיקה', async () => {
+  show(heading('חיבור לנושא קיים'), note(`דייר חיפש: ${item.text}`), form,
+    button('להתעלם מהשאלה', async () => {
       try { await api('missed-delete', { text: item.text }); done('נמחק.'); }
       catch (error) { problem.textContent = error.message; }
     }),
@@ -1148,8 +1149,8 @@ async function assignScreen(item) {
 }
 
 const changeName = item => {
-  const what = !item.before ? 'נוסף' : !item.after ? 'הוסר' : 'עודכן';
-  return `${what}: ${KbEditor.titleOf(item.after || item.before)}${item.reverted ? ' (שחזור)' : ''}`;
+  const what = !item.before ? 'נוסף' : !item.after ? 'נמחק' : 'עודכן';
+  return `${what}: ${KbEditor.titleOf(item.after || item.before)}${item.reverted ? ' (ביטול שינוי)' : ''}`;
 };
 const kindOf = item => !item.before ? 'added' : !item.after ? 'removed' : '';
 function diffBox(before, after, options) {
@@ -1159,39 +1160,39 @@ function diffBox(before, after, options) {
       el('b', { textContent: sign === '-' ? '−' : sign }), el('span', { textContent: text || ' ', dir: 'auto' })))
   ]));
 }
-const when = item => `${item.editor} · ${dayOf(new Date(item.at))} ${timeOf(new Date(item.at))}`;
+const when = item => `${nameOf(item.editor)} · ${dayOf(new Date(item.at))} ${timeOf(new Date(item.at))}`;
 
 async function historyScreen() {
   if (!token) return login();
   fresh = null;
-  show(heading('שינויים שפורסמו'));
+  show(heading('שינויים אחרונים'));
   tabs(historyScreen);
   const items = await fetched(historyScreen, () => api('history').then(answer => answer.items));
   if (!items) return;
-  show(heading('שינויים שפורסמו'),
-    note(items.length ? 'לחצו על שינוי כדי לראות את הפרטים. נשמרים 20 האחרונים.' : 'עוד לא פורסם דבר.'),
+  show(heading('שינויים אחרונים'),
+    note(items.length ? 'לחיצה על שינוי מציגה את הפרטים. נשמרים 20 האחרונים.' : 'עוד לא פורסם דבר.'),
     ...items.map(item => tapRow(changeName(item), when(item), guard(() => nav.push(() => changeScreen(item.id))), kindOf(item))));
   tabs(historyScreen);
 }
 
 async function changeScreen(id) {
   if (!token) return login();
-  show(heading('פרטי השינוי'));
+  show(heading('מה השתנה'));
   const loaded = await fetched(() => changeScreen(id), () => Promise.all([load(), api('history').then(answer => answer.items)]));
   if (!loaded) return;
   const [data, items] = loaded;
   const item = items.find(entry => entry.id === id);
-  if (!item) return show(heading('פרטי השינוי'), note('השינוי כבר לא שמור.'), button('חזרה', () => nav.back()));
+  if (!item) return show(heading('מה השתנה'), note('השינוי כבר לא שמור.'), button('חזרה', () => nav.back()));
   const problem = note('', 'bad');
-  const undo = button('שחזור', async () => {
-    const warning = item.changedSince ? 'הסעיף שונה שוב מאז, והשינויים המאוחרים בו יימחקו. ' : '';
-    if (!window.confirm(`${warning}להחזיר רק את הסעיף הזה למצב שלפני השינוי?`)) return;
-    try { await api('revert', { id, baseVersion: data.version }); flash = 'הסעיף שוחזר.'; nav.unwind(0, home); }
+  const undo = button('ביטול השינוי', async () => {
+    const warning = item.changedSince ? 'הנושא שונה שוב מאז, והשינויים המאוחרים בו יימחקו. ' : '';
+    if (!window.confirm(`${warning}להחזיר רק את הנושא הזה למצב שלפני השינוי?`)) return;
+    try { await api('revert', { id, baseVersion: data.version }); flash = 'השינוי בוטל.'; nav.unwind(0, home); }
     catch (error) { problem.textContent = error.message; }
   }, 'wide main');
   show(heading(changeName(item)), note(when(item)),
     diffBox(item.before, item.after),
-    item.changedSince && note('שימו לב: הסעיף שונה שוב מאז.', 'bad'),
+    item.changedSince && note('לתשומת לבך: הנושא שונה שוב מאז.', 'bad'),
     // An added section is only shown here; it is removed from the sections screen.
     problem, item.before && undo, button('חזרה', () => nav.back()));
   tabs(historyScreen);
@@ -1215,7 +1216,7 @@ async function copyText(text) {
 function copyRow(code, ...extra) {
   const failed = note('', 'bad');
   const copy = button('', async () => {
-    if (!await copyText(code)) { failed.textContent = 'ההעתקה נכשלה. סמנו והעתיקו ידנית.'; return; }
+    if (!await copyText(code)) { failed.textContent = 'ההעתקה נכשלה. אפשר לסמן ולהעתיק ידנית.'; return; }
     failed.textContent = '';
     copy.innerHTML = DONE_ICON;
     copy.ariaLabel = 'הועתק';
@@ -1240,13 +1241,13 @@ async function editorsScreen(message) {
     } catch (error) { if (token) editorsScreen(error.message); }
   };
   show(heading('עורכים'), typeof message === 'string' && note(message, 'bad'),
-    el('div', { className: 'row' }, el('span', {}, 'Admin', el('small', { textContent: 'לא ניתן לחסום או למחוק' }))),
+    el('div', { className: 'row' }, el('span', {}, 'מנהל ראשי', el('small', { textContent: 'אי אפשר להשהות או למחוק' }))),
     ...list.map(({ id, name, blocked }) => el('div', { className: 'row user' },
-      el('span', {}, name, el('small', { textContent: blocked ? 'חסום' : 'פעיל', className: blocked ? 'bad' : '' })),
+      el('span', {}, name, el('small', { textContent: blocked ? 'מושהה' : 'פעיל', className: blocked ? 'bad' : '' })),
       fresh?.id === id && codeLine(fresh.code),
       el('div', { className: 'pair' },
-        button('קוד חדש', () => act('editor-code', { id }), 'small'),
-        button(blocked ? 'ביטול חסימה' : 'חסימה', () => act('editor-block', { id, blocked: !blocked }), 'small'),
+        button('החלפת קוד', () => act('editor-code', { id }), 'small'),
+        button(blocked ? 'הפעלה מחדש' : 'השהיה', () => act('editor-block', { id, blocked: !blocked }), 'small'),
         button('מחיקה', () => {
           if (window.confirm(`למחוק את ${name}? הקוד יפסיק לעבוד.`)) act('editor-delete', { id });
         }, 'small')))));
@@ -1257,7 +1258,7 @@ async function editorsScreen(message) {
 function addEditorScreen(message) {
   if (!token) return login();
   const name = el('input', { maxLength: 40, required: true });
-  const form = el('form', {}, field('שם העורך', name), submit('צור קוד'));
+  const form = el('form', {}, field('שם העורך', name), submit('הוספה ויצירת קוד'));
   form.onsubmit = async event => {
     event.preventDefault();
     try {
@@ -1271,13 +1272,13 @@ function addEditorScreen(message) {
 async function residentCodeScreen(message) {
   if (!token) return login();
   fresh = null;
-  show(heading('קוד דיירים'));
+  show(heading('כניסת דיירים'));
   tabs(residentCodeScreen);
   const current = await fetched(residentCodeScreen, () => api('resident-code'));
   if (!current) return;
   const code = el('input', { maxLength: 64, autocomplete: 'off', dir: 'auto',
-    placeholder: current.code ? 'הקלידו קוד חדש (לפחות 6 תווים)' : 'עוד לא נקבע קוד, הקלידו כאן' });
-  const update = submit('עדכון קוד');
+    placeholder: current.code ? 'לפחות 6 תווים' : 'עוד לא נקבע קוד' });
+  const update = submit('החלפת הקוד');
   update.disabled = true;
   code.oninput = () => { update.disabled = !code.value.trim(); };
   const problem = note('', 'bad');
@@ -1288,7 +1289,7 @@ async function residentCodeScreen(message) {
     try { await api('resident-code-set', { code: code.value }); residentCodeScreen('הקוד עודכן. הדיירים ינותקו בבדיקה הבאה.'); }
     catch (error) { problem.textContent = error.message; }
   };
-  show(heading('קוד דיירים'), note('קוד אחד לכל הדיירים, לקריאה בלבד.'),
+  show(heading('כניסת דיירים'), note('קוד אחד לכל הדיירים, לקריאה בלבד.'),
     typeof message === 'string' && note(message, 'good'),
     current.code && el('div', { className: 'row user' }, el('small', { textContent: 'הקוד הנוכחי' }), copyRow(current.code)),
     form);
@@ -1299,19 +1300,19 @@ async function residentCodeScreen(message) {
 async function backupScreen(message) {
   if (!token) return login();
   fresh = null;
-  show(heading('גיבוי וייבוא'));
+  show(heading('גיבוי וטעינה'));
   tabs(backupScreen);
   const data = await fetched(backupScreen, load);
   if (!data) return;
   const failed = note('', 'bad');
-  const copy = button('העתקת כל התוכן', async () => {
+  const copy = button('העתקת גיבוי', async () => {
     const done = await copyText(data.kb);
     copy.textContent = done ? 'הועתק' : 'ההעתקה נכשלה';
   });
   const text = el('textarea', { rows: 8, dir: 'auto' });
   const problem = note('', 'bad');
-  const replace = submit('החלפת כל התוכן');
-  const form = el('form', {}, field('תוכן להדבקה (כל סעיף מתחיל בשורה "## כותרת")', text), problem, replace);
+  const replace = submit('טעינה במקום התוכן הקיים');
+  const form = el('form', {}, field('תוכן להדבקה (כל נושא מתחיל בשורה "## כותרת")', text), problem, replace);
   form.onsubmit = async event => {
     event.preventDefault();
     if (!text.value.trim()) return;
@@ -1322,8 +1323,8 @@ async function backupScreen(message) {
     } catch (error) { problem.textContent = error.message; }
     replace.disabled = false;
   };
-  show(heading('גיבוי וייבוא'), typeof message === 'string' && note(message, 'good'),
-    note(data.sections.length + ' סעיפים. שמרו מדי פעם עותק של התוכן אצלכם.'),
+  show(heading('גיבוי וטעינה'), typeof message === 'string' && note(message, 'good'),
+    note(data.sections.length + ' נושאים. כדאי לשמור מדי פעם עותק של התוכן.'),
     data.sections.length && copy, failed, form);
   tabs(backupScreen);
 }
@@ -1337,7 +1338,7 @@ async function resume() {
     nav.unwind(0, home);
   } catch (error) {
     // A refused session was already sent to the login screen.
-    if (token) show(note(error.message, 'bad'), button('נסו שוב', resume, 'wide main'));
+    if (token) show(note(error.message, 'bad'), button('לנסות שוב', resume, 'wide main'));
   }
 }
 
