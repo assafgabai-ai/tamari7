@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-A63x0v8pfRUXH0AuCYVAyDjZRDaegrUbSBHu9qzne9E=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-ao/kIe03QeQ7+is0Ie9MfIxlUcpjtEKuVK+LcTRREhw='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-A63x0v8pfRUXH0AuCYVAyDjZRDaegrUbSBHu9qzne9E=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-xRR/8Zp1PakbbBr/7FYIirXkjNBVRToGk/f5NuQv6uU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול המידע | תמריבוט</title>
@@ -812,6 +812,12 @@ let fabTimer = 0;
 const header = foldingHeader(view, document.querySelector('.topbar'), () => !view.querySelector('textarea'));
 const nav = createNav();
 let token = '';
+// Kept for this tab only, so a refresh does not sign out; closing the tab does.
+const SESSION = 'tamari7-admin';
+function keep(value) {
+  token = value;
+  try { value ? sessionStorage.setItem(SESSION, value) : sessionStorage.removeItem(SESSION); } catch { /* Storage refused: a refresh signs out. */ }
+}
 let me = null;
 let flash = ''; // A message for the next screen only.
 let fresh = null; // A new code, kept only while the users screen is open.
@@ -891,7 +897,7 @@ const publish = change => confirmed('publish', { change });
 
 // Blocked, deleted or replaced: nothing protected stays reachable with Back.
 function expel(message) {
-  token = ''; me = null; fresh = null;
+  keep(''); me = null; fresh = null;
   logout.hidden = true;
   nav.unwind(0, () => login(message));
 }
@@ -928,9 +934,10 @@ function login(message) {
     try {
       token = (await api('login', { kind: 'admin', code: code.value })).token;
       me = await api('me');
+      keep(token);
       logout.hidden = false;
       nav.unwind(0, home);
-    } catch (error) { token = ''; login(error.message); }
+    } catch (error) { keep(''); login(error.message); }
   };
   show(form, message && note(message, 'bad'));
 }
@@ -1321,7 +1328,21 @@ async function backupScreen(message) {
   tabs(backupScreen);
 }
 
-nav.unwind(0, () => login());
+// After a refresh: the server says whether the kept session still holds.
+async function resume() {
+  show(note('טוען…'));
+  try {
+    me = await api('me');
+    logout.hidden = false;
+    nav.unwind(0, home);
+  } catch (error) {
+    // A refused session was already sent to the login screen.
+    if (token) show(note(error.message, 'bad'), button('נסו שוב', resume, 'wide main'));
+  }
+}
+
+try { token = sessionStorage.getItem(SESSION) || ''; } catch { token = ''; }
+if (token) resume(); else nav.unwind(0, () => login());
 </script>
 </body>
 </html>
