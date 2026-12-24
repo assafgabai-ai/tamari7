@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-kP+6C/56mW4zi8S/03VCX7dsHxF3y1xZ/uTQHUcYbqE='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-OeMnj10/hkzaehIYsyx5uiLco6aQppnxT5+0XyGzktg='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>מידע ונהלים בבניין</title>
@@ -503,6 +503,14 @@ footer span { color: var(--text); }
 
 /* The residents' title stays on one line beside the sign-out button. */
 .shell:has(> #app) .topbar h1 { font-size: 24px; font-weight: 700; white-space: nowrap; }
+
+/* "Not what I was looking for", under the answers. */
+.wrong { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-block-start: 8px; text-align: center; }
+.wrong p { flex: 0 0 100%; margin: 0; }
+.wrong small { flex: 0 0 100%; color: var(--muted); font-size: 12px; }
+.wrong button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.wrong .report { flex: 0 0 100%; border-color: var(--send); border-radius: 12px; background: none; }
+.wrong button:active { background: var(--send-button); }
 </style>
 </head>
 <body>
@@ -759,7 +767,6 @@ const TOKEN_KEY = 'tamari7-token';
 const COPY_KEY = 'tamari7-kb';
 const CHECK_MS = 10 * 60 * 1000;
 let checkedAt = 0;
-let formUrl = ''; // Arrives from the server after signing in.
 const $ = selector => document.querySelector(selector);
 const login = $('#login');
 const app = $('#app');
@@ -777,16 +784,10 @@ let onResult = false; // An answer or a search is one level below the topics.
 
 function element(tag, props) { return Object.assign(document.createElement(tag), props); }
 
-function card(section, open, question) {
+function card(section, open) {
   const node = element('details', { className: 'card', open });
   node.append(element('summary', { textContent: section.title }), element('p', { textContent: section.text }));
   for (const link of section.links) node.append(element('a', { className: 'action', textContent: link.label, href: link.url, target: '_blank', rel: 'noopener noreferrer' }));
-  if (formUrl) {
-    const form = new URL(formUrl);
-    form.searchParams.set('entry.1136053456', question || section.title);
-    form.searchParams.set('entry.655595634', section.title);
-    node.append(element('a', { className: 'feedback', textContent: 'לא עזר? אפשר לספר לנו', href: form.href, target: '_blank', rel: 'noopener noreferrer' }));
-  }
   return node;
 }
 
@@ -825,7 +826,7 @@ const categoryOf = section => section.topic || 'כללי';
 function openSection(section) {
   if (!alive()) return;
   openView(); check(); clearSearch();
-  results.replaceChildren(card(section, true, ''));
+  results.replaceChildren(card(section, true));
   $('#topics').hidden = true;
 }
 
@@ -901,7 +902,8 @@ function render() {
   results.removeAttribute('aria-busy');
   app.scrollTop = 0;
   const found = KbSearch.search(sections, query.value);
-  results.replaceChildren(...found.map((section, index) => card(section, index === 0, query.value.trim())));
+  results.replaceChildren(...found.map((section, index) => card(section, index === 0)));
+  if (found.length) results.append(wrongAnswer(query.value.trim(), found));
   $('#topics').hidden = found.length > 0; // Leave the screen to the answers while searching.
   if (!found.length && KbSearch.words(query.value).length) {
     results.append(element('p', { className: 'empty', textContent: 'עוד אין לנו תשובה על זה. אפשר לנסות מילה אחרת, לבחור נושא או לפנות לוועד.' }));
@@ -909,7 +911,27 @@ function render() {
   }
 }
 
-// Only the text of a search that found nothing is sent, once per visit.
+// One tap says the answers are wrong; a second, optional one names the right topic.
+function wrongAnswer(text, found) {
+  const box = element('div', { className: 'wrong' });
+  const send = detail => call('missed-add', { text, ...detail }, localStorage.getItem(TOKEN_KEY)).catch(() => {});
+  const thanks = () => element('p', { className: 'empty', textContent: 'תודה, זה נשלח לתיקון.' });
+  const report = button('לא זה מה שחיפשתי', () => {
+    if (!alive()) return;
+    send({ shown: found.slice(0, 3).map(section => section.title) });
+    // Other topics from the categories that answered.
+    const near = new Set(found.map(categoryOf));
+    const others = sections.filter(section => section.title !== found[0].title && near.has(categoryOf(section))).slice(0, 5);
+    if (!others.length) return box.replaceChildren(thanks());
+    const pick = wanted => { if (wanted) send({ wanted }); box.replaceChildren(thanks()); };
+    box.replaceChildren(thanks(), element('small', { textContent: 'מה חיפשת? (לא חובה)' }),
+      ...others.map(section => button(section.title, () => { pick(section.title); }, 'choice')), button('אין כאן', () => pick(''), 'choice'));
+  }, 'report');
+  box.append(report, element('small', { textContent: 'נשלח בלי שם.' }));
+  return box;
+}
+
+// The text of a search that found nothing is sent on its own, once per visit.
 const reported = new Set();
 function reportMissed() {
   const text = query.value.trim();
@@ -941,9 +963,8 @@ async function check(force) {
     // The residents' code changed, or the server no longer accepts this session.
     if (answer.denied) return showLogin('צריך להיכנס שוב עם קוד הכניסה.');
     if (!answer.ok) throw new Error();
-    formUrl = answer.form;
     if (answer.kb === undefined) return;
-    localStorage.setItem(COPY_KEY, JSON.stringify({ version: answer.version, kb: answer.kb, form: formUrl }));
+    localStorage.setItem(COPY_KEY, JSON.stringify({ version: answer.version, kb: answer.kb }));
     useKb(answer.kb);
   } catch {
     // No network: keep working with the copy.
@@ -955,7 +976,7 @@ async function check(force) {
 function showApp() {
   login.hidden = true; app.hidden = false; $('#search-form').hidden = false; $('#logout').hidden = false;
   const copy = savedCopy();
-  if (copy) { formUrl = copy.form || ''; useKb(copy.kb); }
+  if (copy) useKb(copy.kb);
   // First entry: the categories in outline until they arrive.
   else {
     $('#topics').classList.add('categories');
@@ -973,7 +994,7 @@ function showLogin(message = '') {
   $('#login-error').textContent = message;
   if (nav.depth) nav.unwind(0, () => {});
   for (const key of [SESSION_KEY, TOKEN_KEY, COPY_KEY]) localStorage.removeItem(key);
-  sections = []; formUrl = ''; category = null; onResult = false; $('#topics').replaceChildren();
+  sections = []; category = null; onResult = false; $('#topics').replaceChildren();
   app.hidden = true; $('#search-form').hidden = true; $('#logout').hidden = true; login.hidden = false;
   clearTimeout(pending); results.removeAttribute('aria-busy');
   query.value = ''; $('#go').disabled = true; results.replaceChildren(); $('#topics').hidden = false; $('#access-form').reset();

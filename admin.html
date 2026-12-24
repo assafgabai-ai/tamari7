@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-EqoOhXg+gr9PcYCkr/ZSLVH/T16bF10eeWrIt6AzlpU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-8DIpUAZujzmapfZNhAIFVPCY/wX/YTJeJUF5XFLfMTA='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול תוכן | תמריבוט</title>
@@ -503,6 +503,14 @@ footer span { color: var(--text); }
 
 /* The residents' title stays on one line beside the sign-out button. */
 .shell:has(> #app) .topbar h1 { font-size: 24px; font-weight: 700; white-space: nowrap; }
+
+/* "Not what I was looking for", under the answers. */
+.wrong { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-block-start: 8px; text-align: center; }
+.wrong p { flex: 0 0 100%; margin: 0; }
+.wrong small { flex: 0 0 100%; color: var(--muted); font-size: 12px; }
+.wrong button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.wrong .report { flex: 0 0 100%; border-color: var(--send); border-radius: 12px; background: none; }
+.wrong button:active { background: var(--send-button); }
 </style>
 </head>
 <body>
@@ -1137,7 +1145,7 @@ async function home() {
   show(
     message && note(message, 'good'),
     data.sections.length > 0 && note(data.sections.length === 1 ? 'נושא אחד' : `${data.sections.length} נושאים`, 'count'),
-    missed.length && button(`שאלות בלי תשובה (${missed.length})`, guard(() => nav.push(missedScreen))),
+    missed.length && button(`חיפושים לתיקון (${missed.length})`, guard(() => nav.push(missedScreen))),
     !data.sections.length && note('עוד אין נושאים. אפשר להוסיף כאן, או לטעון את כל התוכן בלשונית "גיבוי וטעינה".'),
     ...data.sections.map(section => tapRow(section.title, section.topic, guard(() => openForm(data, section)), '',
       markLine(Object.hasOwn(data.marks, section.title) && data.marks[section.title])))
@@ -1249,16 +1257,20 @@ function preview(change, kb, next) {
 
 async function missedScreen(message) {
   if (!token) return login();
-  show(heading('שאלות בלי תשובה'));
+  show(heading('חיפושים לתיקון'));
   tabs(home);
   const list = await fetched(missedScreen, () => api('missed').then(answer => answer.items), listSkeleton());
   if (!list) return;
-  show(heading('שאלות בלי תשובה'), typeof message === 'string' && note(message, 'good'),
-    note('נשמר רק טקסט החיפוש, בלי שם, עד 30 יום. לחיצה על שאלה מחברת אותה לנושא.'),
+  show(heading('חיפושים לתיקון'), typeof message === 'string' && note(message, 'good'),
+    note('נשמרים טקסט החיפוש והתשובות שהוצגו, בלי שם, עד 30 יום. לחיצה על חיפוש מחברת אותו לנושא.'),
     !list.length && note('אין כרגע.'),
-    ...list.map(item => tapRow(item.text, item.count === 1 ? 'פעם אחת' : `${item.count} פעמים`, guard(() => nav.push(() => assignScreen(item))))),
+    ...list.map(item => tapRow(item.text, missedDetail(item), guard(() => nav.push(() => assignScreen(item))))),
     button('חזרה', () => nav.back()));
   tabs(home);
+}
+
+function missedDetail({ count, shown, wanted }) {
+  return [shown ? `הוצג: ${shown[0]}` : 'לא נמצאה תשובה', wanted && `ביקשו: ${wanted}`, count > 1 && `${count} פעמים`].filter(Boolean).join(' · ');
 }
 
 async function assignScreen(item) {
@@ -1267,6 +1279,7 @@ async function assignScreen(item) {
   const data = await fetched(() => assignScreen(item), load);
   if (!data) return;
   const target = el('select', {}, ...data.sections.map(s => el('option', { textContent: s.title })));
+  if (data.sections.some(s => s.title === item.wanted)) target.value = item.wanted;
   const words = el('input', { value: KbSearch.terms(item.text).join(', '), maxLength: 200 });
   const problem = note('', 'bad');
   const done = text => nav.unwind(1, () => missedScreen(text));
@@ -1284,7 +1297,7 @@ async function assignScreen(item) {
       done('נוסף ופורסם.');
     } catch (error) { problem.textContent = error.message; }
   };
-  show(heading('חיבור לנושא קיים'), note(`דייר חיפש: ${item.text}`), form,
+  show(heading('חיבור לנושא קיים'), note(`דייר חיפש: ${item.text}`), note(missedDetail(item)), form,
     button('להתעלם מהשאלה', async () => {
       try { await api('missed-delete', { text: item.text }); done('נמחק.'); }
       catch (error) { problem.textContent = error.message; }
