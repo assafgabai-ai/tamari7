@@ -2,10 +2,10 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-dHiKIKYU2qJqoeU0Po0oRfk3Lk4eNxHZbTMHbKS8tCs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-kP+6C/56mW4zi8S/03VCX7dsHxF3y1xZ/uTQHUcYbqE='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
-  <title>תמריבוט</title>
+  <title>מידע ונהלים בבניין</title>
   <style>
 :root {
   color-scheme: dark;
@@ -491,7 +491,6 @@ footer span { color: var(--text); }
 
 /* Residents start from the categories: a compact grid of icons. */
 .topics.categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; }
-.topics.categories h2 { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; font-weight: 400; }
 .topics.categories button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 0; border: 0; background: none; font-size: 13px; line-height: 1.3; }
 .topics.categories .category-icon, .topics.categories .chip-skeleton { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; }
 .topics.categories .category-icon { background: #211a33; color: #b79cf5; }
@@ -501,11 +500,14 @@ footer span { color: var(--text); }
 .topics.categories button:active .category-icon { background: var(--send-button); transform: scale(.95); }
 .topics .back { flex: 0 0 100%; min-height: 44px; padding-inline: 4px; border: 0; background: none; font-size: 18px; font-weight: 700; text-align: start; }
 .topics .back::before { content: "→"; margin-inline-end: 10px; }
+
+/* The residents' title stays on one line beside the sign-out button. */
+.shell:has(> #app) .topbar h1 { font-size: 24px; font-weight: 700; white-space: nowrap; }
 </style>
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div class="brand-mark" aria-hidden="true">🤖</div><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>תמריבוט</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button></header>
+    <header class="topbar"><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>מידע ונהלים בבניין</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button></header>
     <section id="login" aria-labelledby="login-title">
       <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input id="access-code" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p></form>
     </section>
@@ -833,9 +835,6 @@ function button(text, action, className = '') {
   return node;
 }
 
-// Says the categories are information, not live status.
-const categoriesHeading = () => element('h2', { textContent: 'מידע ונהלים בבניין' });
-
 // Outline icons by category name; a name without one gets the "info" icon.
 const ICONS = [
   [/תקל/, '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17a2.1 2.1 0 0 0 3 3l5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.8-.7-.7-2.8z"/>'],
@@ -868,7 +867,7 @@ function drawTopics() {
     box.replaceChildren(back, ...inside.map(section => button(section.title, () => openSection(section))));
     return;
   }
-  box.replaceChildren(categoriesHeading(), ...[...new Set(sections.map(categoryOf))].map(categoryButton));
+  box.replaceChildren(...[...new Set(sections.map(categoryOf))].map(categoryButton));
 }
 
 // Ends the session on the 30th day even if the app stayed open.
@@ -960,7 +959,7 @@ function showApp() {
   // First entry: the categories in outline until they arrive.
   else {
     $('#topics').classList.add('categories');
-    $('#topics').replaceChildren(categoriesHeading(), ...Array.from({ length: 7 }, () => {
+    $('#topics').replaceChildren(...Array.from({ length: 7 }, () => {
       const chip = element('i', { className: 'chip-skeleton' });
       chip.setAttribute('aria-hidden', 'true');
       return chip;
@@ -1001,7 +1000,8 @@ $('#access-form').addEventListener('submit', async event => {
   }
   $('#login-error').textContent = '';
   $('#access-form').reset();
-  showApp().then(() => query.focus());
+  document.activeElement?.blur(); // The phone keyboard stays closed until the search bar is tapped.
+  showApp();
 });
 revealable($('#access-code'));
 confirmExit(nav, $('#logout'), () => showLogin());

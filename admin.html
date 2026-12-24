@@ -491,7 +491,6 @@ footer span { color: var(--text); }
 
 /* Residents start from the categories: a compact grid of icons. */
 .topics.categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; }
-.topics.categories h2 { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; font-weight: 400; }
 .topics.categories button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 0; border: 0; background: none; font-size: 13px; line-height: 1.3; }
 .topics.categories .category-icon, .topics.categories .chip-skeleton { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; }
 .topics.categories .category-icon { background: #211a33; color: #b79cf5; }
@@ -501,6 +500,9 @@ footer span { color: var(--text); }
 .topics.categories button:active .category-icon { background: var(--send-button); transform: scale(.95); }
 .topics .back { flex: 0 0 100%; min-height: 44px; padding-inline: 4px; border: 0; background: none; font-size: 18px; font-weight: 700; text-align: start; }
 .topics .back::before { content: "→"; margin-inline-end: 10px; }
+
+/* The residents' title stays on one line beside the sign-out button. */
+.shell:has(> #app) .topbar h1 { font-size: 24px; font-weight: 700; white-space: nowrap; }
 </style>
 </head>
 <body>
