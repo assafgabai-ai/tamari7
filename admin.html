@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-A63x0v8pfRUXH0AuCYVAyDjZRDaegrUbSBHu9qzne9E=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hH2SJyosOc9rZVjr1wuGV6Js5B6ShWeSeD5xpjkcQf8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-A63x0v8pfRUXH0AuCYVAyDjZRDaegrUbSBHu9qzne9E=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-ao/kIe03QeQ7+is0Ie9MfIxlUcpjtEKuVK+LcTRREhw='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול המידע | תמריבוט</title>
@@ -444,6 +444,11 @@ footer span { color: var(--text); }
 .diff div.removed { background: #391619; color: #ffc1c1; }
 .diff b { flex: none; width: 10px; font-weight: 700; }
 .diff span { flex: 1; text-align: start; }
+.admin .row.tap > span { flex: 1; min-width: 0; }
+.admin small.marks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-block-start: 2px; }
+.admin .marks span { display: inline-flex; align-items: center; gap: 3px; }
+.admin .row.tap .marks svg { width: 12px; height: 12px; }
+.tip { position: fixed; z-index: 10; max-width: calc(100vw - 16px); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--composer); color: var(--text); font-size: 12px; box-shadow: 0 6px 18px rgb(0 0 0 / 70%); }
 </style>
 </head>
 <body>
@@ -825,6 +830,7 @@ const submit = label => el('button', { type: 'submit', textContent: label, class
 
 function show(...nodes) {
   screen += 1;
+  hideTip();
   header.reset();
   fabButton.hidden = true;
   tabBar.hidden = true;
@@ -896,8 +902,8 @@ confirmExit(nav, logout, () => expel());
 const guard = run => () => { run(); verify(); };
 // A row lights up for a moment before it acts, so the tap is seen.
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
-function tapRow(title, detail, run, kind = '') {
-  const row = el('button', { type: 'button', className: `row tap ${kind}` }, el('span', {}, title, el('small', { textContent: detail })));
+function tapRow(title, detail, run, kind = '', extra = null) {
+  const row = el('button', { type: 'button', className: `row tap ${kind}` }, el('span', {}, title, el('small', { textContent: detail }), extra));
   row.insertAdjacentHTML('beforeend', CHEVRON);
   row.onclick = () => {
     if (row.classList.contains('pressed')) return;
@@ -944,9 +950,59 @@ async function fetched(again, job) {
   }
 }
 
+// Who created the section and who last changed it, in one short line.
+const MARKS = [
+  ['created', 'נוצר על-ידי', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'],
+  ['updated', 'עודכן על-ידי', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>']
+];
+// One bubble at a time; the next tap, a scroll or three seconds close it.
+let hideTip = () => {};
+function showTip(anchor, text) {
+  hideTip();
+  const tip = el('div', { className: 'tip', textContent: text, role: 'tooltip' });
+  document.body.append(tip);
+  const box = anchor.getBoundingClientRect();
+  tip.style.top = `${Math.max(8, box.top - tip.offsetHeight - 6)}px`;
+  tip.style.left = `${Math.min(Math.max(8, box.left), window.innerWidth - tip.offsetWidth - 8)}px`;
+  const timer = setTimeout(() => hideTip(), 3000);
+  const close = () => hideTip();
+  hideTip = () => {
+    clearTimeout(timer);
+    tip.remove();
+    removeEventListener('click', close, true);
+    removeEventListener('scroll', close, true);
+    hideTip = () => {};
+  };
+  addEventListener('click', close, true);
+  addEventListener('scroll', close, true);
+}
+
+// Every date in the Admin is written the same way: 25/12/2026, in the device's time.
+const two = number => String(number).padStart(2, '0');
+const dayOf = date => `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()}`;
+const timeOf = date => `${two(date.getHours())}:${two(date.getMinutes())}`;
+const fullMark = (label, by, date) => `${label} ${by} ב-${dayOf(date)} בשעה ${timeOf(date)}`;
+
+function markLine(mark) {
+  if (!mark) return null;
+  return el('small', { className: 'marks' }, ...MARKS.filter(([key]) => mark[key]).map(([key, label, icon]) => {
+    const { at, by } = mark[key];
+    const full = fullMark(label, by, new Date(at));
+    const item = el('span', { title: full });
+    // A phone has no hover: a tap on the mark shows the same text and does not open the section.
+    item.onclick = event => { event.stopPropagation(); showTip(item, full); };
+    item.innerHTML = icon;
+    item.firstChild.setAttribute('aria-label', label);
+    item.firstChild.setAttribute('role', 'img');
+    item.firstChild.removeAttribute('aria-hidden');
+    item.append(el('bdi', { textContent: by }), ' ', dayOf(new Date(at)));
+    return item;
+  }));
+}
+
 async function load() {
-  const { kb, version } = await api('content');
-  return { kb, version, sections: KbSearch.parse(kb) };
+  const { kb, version, marks } = await api('content');
+  return { kb, version, marks, sections: KbSearch.parse(kb) };
 }
 
 async function home() {
@@ -963,7 +1019,8 @@ async function home() {
     message && note(message, 'good'),
     missed.length && button(`חיפושים ללא תשובה (${missed.length})`, guard(() => nav.push(missedScreen))),
     !data.sections.length && note('עוד אין סעיפים. אפשר להוסיף כאן, או להדביק את כל התוכן בלשונית "גיבוי".'),
-    ...data.sections.map(section => tapRow(section.title, section.topic, guard(() => openForm(data, section))))
+    ...data.sections.map(section => tapRow(section.title, section.topic, guard(() => openForm(data, section)), '',
+      markLine(Object.hasOwn(data.marks, section.title) && data.marks[section.title])))
   );
   tabs(home);
   fab('סעיף חדש', guard(() => openForm(data, null)));
@@ -1095,7 +1152,7 @@ function diffBox(before, after, options) {
       el('b', { textContent: sign === '-' ? '−' : sign }), el('span', { textContent: text || ' ', dir: 'auto' })))
   ]));
 }
-const when = item => `${item.editor} · ${new Date(item.at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`;
+const when = item => `${item.editor} · ${dayOf(new Date(item.at))} ${timeOf(new Date(item.at))}`;
 
 async function historyScreen() {
   if (!token) return login();
