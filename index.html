@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-9cFBnI9UToRA+chvV5Dtgv0t3hOQYHHe2QYgAc7wl3g='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-dHiKIKYU2qJqoeU0Po0oRfk3Lk4eNxHZbTMHbKS8tCs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>תמריבוט</title>
@@ -489,11 +489,16 @@ footer span { color: var(--text); }
 /* Widths follow the words, so the longer labels stay on one line. */
 .tabs button { flex: 1 1 auto; padding-inline: 2px; white-space: nowrap; }
 
-/* Residents start from the categories: two large columns that fit one screen. */
-.topics.categories { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.topics.categories button, .topics.categories .chip-skeleton { min-height: 64px; border-radius: 16px; font-size: 17px; font-weight: 600; }
-.topics.categories h2 { grid-column: 1 / -1; margin: 0; font-size: 18px; }
-.topics.categories > :last-of-type:nth-of-type(odd):not(h2) { grid-column: 1 / -1; }
+/* Residents start from the categories: a compact grid of icons. */
+.topics.categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; }
+.topics.categories h2 { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; font-weight: 400; }
+.topics.categories button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 0; border: 0; background: none; font-size: 13px; line-height: 1.3; }
+.topics.categories .category-icon, .topics.categories .chip-skeleton { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; }
+.topics.categories .category-icon { background: #211a33; color: #b79cf5; }
+.topics.categories .chip-skeleton { justify-self: center; }
+.topics.categories svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.topics.categories button:active { background: none; }
+.topics.categories button:active .category-icon { background: var(--send-button); transform: scale(.95); }
 .topics .back { flex: 0 0 100%; min-height: 44px; padding-inline: 4px; border: 0; background: none; font-size: 18px; font-weight: 700; text-align: start; }
 .topics .back::before { content: "→"; margin-inline-end: 10px; }
 </style>
@@ -509,7 +514,6 @@ footer span { color: var(--text); }
       <div id="results" class="results" aria-live="polite"></div>
     </section>
     <form id="search-form" class="composer" role="search" hidden><label class="visually-hidden" for="query">מה מחפשים?</label><textarea id="query" rows="1" maxlength="200" enterkeyhint="search" placeholder="מה רצית לדעת?"></textarea><button id="go" class="send" type="submit" aria-label="חיפוש" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button></form>
-    <footer><span>תמרי 7</span></footer>
   </main>
 <script>
 'use strict';
@@ -832,6 +836,26 @@ function button(text, action, className = '') {
 // Says the categories are information, not live status.
 const categoriesHeading = () => element('h2', { textContent: 'מידע ונהלים בבניין' });
 
+// Outline icons by category name; a name without one gets the "info" icon.
+const ICONS = [
+  [/תקל/, '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17a2.1 2.1 0 0 0 3 3l5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.8-.7-.7-2.8z"/>'],
+  [/בטיחות/, '<path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.400 7-10V6z"/><path d="m9 12 2 2 4-4"/>'],
+  [/שירות/, '<path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/>'],
+  [/חני/, '<path d="M5 17H4v-5l2-5h12l2 5v5h-1M9 17h6M4 12h16"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>'],
+  [/ניקיון|מחזור/, '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'],
+  [/תשלו[םמ]/, '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>'],
+];
+const INFO_ICON = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>';
+
+function categoryButton(name) {
+  const node = button(name, () => { if (alive()) nav.push(() => showTopics(name)); });
+  const icon = element('span', { className: 'category-icon' });
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = `<svg viewBox="0 0 24 24" focusable="false">${ICONS.find(([match]) => match.test(name))?.[1] || INFO_ICON}</svg>`; // Fixed drawings only, never content.
+  node.prepend(icon);
+  return node;
+}
+
 // The categories first; the topics of one category after choosing it.
 function drawTopics() {
   const box = $('#topics');
@@ -844,9 +868,7 @@ function drawTopics() {
     box.replaceChildren(back, ...inside.map(section => button(section.title, () => openSection(section))));
     return;
   }
-  box.replaceChildren(categoriesHeading(), ...[...new Set(sections.map(categoryOf))].map(name => button(name, () => {
-    if (alive()) nav.push(() => showTopics(name));
-  })));
+  box.replaceChildren(categoriesHeading(), ...[...new Set(sections.map(categoryOf))].map(categoryButton));
 }
 
 // Ends the session on the 30th day even if the app stayed open.
@@ -938,7 +960,7 @@ function showApp() {
   // First entry: the categories in outline until they arrive.
   else {
     $('#topics').classList.add('categories');
-    $('#topics').replaceChildren(categoriesHeading(), ...Array.from({ length: 6 }, () => {
+    $('#topics').replaceChildren(categoriesHeading(), ...Array.from({ length: 7 }, () => {
       const chip = element('i', { className: 'chip-skeleton' });
       chip.setAttribute('aria-hidden', 'true');
       return chip;
