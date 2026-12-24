@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-WAdfi4KuTQcygDrN+HrMOpDO9cUgtS8BN3D754Nz0/w=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-9cZSM3icZd48f0nWDeDniY0jqHa3Dt2Vhb65bLASRXY='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-WAdfi4KuTQcygDrN+HrMOpDO9cUgtS8BN3D754Nz0/w=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-UsYlFOg6T6fgeluZa1BsPKxxpt/+GPjkWM0yc+8FIT4='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>תמריבוט</title>
@@ -379,11 +379,12 @@ footer span { color: var(--text); }
 .searching { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
 .skeleton { padding: 14px; margin-block-end: 8px; }
 .skeleton i { display: block; height: 12px; margin-block-end: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--line) 25%, #4a4a4a 50%, var(--line) 75%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+.chip-skeleton { height: 36px; border-radius: 18px; background: linear-gradient(90deg, var(--line) 25%, #4a4a4a 50%, var(--line) 75%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
 .skeleton i:nth-child(1) { width: 45%; height: 18px; }
 .skeleton i:nth-child(3) { width: 70%; }
 .skeleton i:nth-child(4) { height: 40px; margin-block-end: 0; border-radius: 12px; }
 @keyframes shimmer { from { background-position: 0 0; } to { background-position: 150% 0; } }
-@media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skeleton i, .chip-skeleton { animation: none; } }
 .admin-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; width: min(100%, 560px); margin-inline: auto; }
 .admin { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 2px; }
 /* The button floats over the list; the space at the end lets the last row scroll above it. */
@@ -849,6 +850,7 @@ async function check(force) {
     useKb(answer.kb);
   } catch {
     // No network: keep working with the copy.
+    if (!sections.length) $('#topics').replaceChildren();
     if (!sections.length) results.replaceChildren(element('p', { className: 'empty', textContent: 'לא הצלחנו לטעון. כדאי לרענן ולנסות שוב.' }));
   }
 }
@@ -857,6 +859,13 @@ function showApp() {
   login.hidden = true; app.hidden = false; $('#search-form').hidden = false; $('#logout').hidden = false;
   const copy = savedCopy();
   if (copy) { formUrl = copy.form || ''; useKb(copy.kb); }
+  // First entry: the topics in outline until they arrive.
+  else $('#topics').replaceChildren(...[96, 128, 80, 112, 96, 72].map(width => {
+    const chip = element('i', { className: 'chip-skeleton' });
+    chip.setAttribute('aria-hidden', 'true');
+    chip.style.width = `${width}px`;
+    return chip;
+  }));
   return check(true);
 }
 

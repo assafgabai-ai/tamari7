@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-702r7O+rKKSfYBsus9YOerHSk9A9ZMpDfl1zZ4JELzE=' 'sha256-WAdfi4KuTQcygDrN+HrMOpDO9cUgtS8BN3D754Nz0/w=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-Tp232fgI8sfUr8vgH16Xwbz/PlqJsTqPz7DzM/NeI7Q='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-702r7O+rKKSfYBsus9YOerHSk9A9ZMpDfl1zZ4JELzE=' 'sha256-WAdfi4KuTQcygDrN+HrMOpDO9cUgtS8BN3D754Nz0/w=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-H4Fswmk0oQxaYjDrkfHF2jWDd4y68Jlhufys58+gfdo='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול תוכן | תמריבוט</title>
@@ -379,11 +379,12 @@ footer span { color: var(--text); }
 .searching { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
 .skeleton { padding: 14px; margin-block-end: 8px; }
 .skeleton i { display: block; height: 12px; margin-block-end: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--line) 25%, #4a4a4a 50%, var(--line) 75%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+.chip-skeleton { height: 36px; border-radius: 18px; background: linear-gradient(90deg, var(--line) 25%, #4a4a4a 50%, var(--line) 75%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
 .skeleton i:nth-child(1) { width: 45%; height: 18px; }
 .skeleton i:nth-child(3) { width: 70%; }
 .skeleton i:nth-child(4) { height: 40px; margin-block-end: 0; border-radius: 12px; }
 @keyframes shimmer { from { background-position: 0 0; } to { background-position: 150% 0; } }
-@media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skeleton i, .chip-skeleton { animation: none; } }
 .admin-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; width: min(100%, 560px); margin-inline: auto; }
 .admin { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 2px; }
 /* The button floats over the list; the space at the end lets the last row scroll above it. */
@@ -1057,15 +1058,15 @@ async function load() {
   return { kb, version, marks, sections: KbSearch.parse(kb) };
 }
 
-// The topics list in outline while it loads.
-const topicsSkeleton = () => el('div', {}, skeleton(), skeleton(), skeleton());
+// A list in outline while it loads.
+const listSkeleton = () => el('div', {}, skeleton(), skeleton(), skeleton());
 
 async function home() {
   if (!token) return login();
   fresh = null;
   show();
   tabs(home);
-  const loaded = await fetched(home, () => Promise.all([load(), api('missed').then(answer => answer.items)]), topicsSkeleton());
+  const loaded = await fetched(home, () => Promise.all([load(), api('missed').then(answer => answer.items)]), listSkeleton());
   if (!loaded) return;
   const [data, missed] = loaded;
   const message = flash;
@@ -1154,7 +1155,7 @@ async function missedScreen(message) {
   if (!token) return login();
   show(heading('שאלות בלי תשובה'));
   tabs(home);
-  const list = await fetched(missedScreen, () => api('missed').then(answer => answer.items));
+  const list = await fetched(missedScreen, () => api('missed').then(answer => answer.items), listSkeleton());
   if (!list) return;
   show(heading('שאלות בלי תשובה'), typeof message === 'string' && note(message, 'good'),
     note('נשמר רק טקסט החיפוש, בלי שם, עד 30 יום. לחיצה על שאלה מחברת אותה לנושא.'),
@@ -1214,7 +1215,7 @@ async function historyScreen() {
   fresh = null;
   show(heading('שינויים אחרונים'));
   tabs(historyScreen);
-  const items = await fetched(historyScreen, () => api('history').then(answer => answer.items));
+  const items = await fetched(historyScreen, () => api('history').then(answer => answer.items), listSkeleton());
   if (!items) return;
   show(heading('שינויים אחרונים'),
     note(items.length ? 'לחיצה על שינוי מציגה את הפרטים. נשמרים 20 האחרונים.' : 'עוד לא פורסם דבר.'),
@@ -1278,7 +1279,7 @@ async function editorsScreen(message) {
   if (!token) return login();
   show(heading('עורכים'));
   tabs(editorsScreen);
-  const list = await fetched(editorsScreen, () => api('editors').then(answer => answer.items));
+  const list = await fetched(editorsScreen, () => api('editors').then(answer => answer.items), listSkeleton());
   if (!list) return;
   const act = async (url, body) => {
     try {
@@ -1378,7 +1379,7 @@ async function backupScreen(message) {
 
 // After a refresh: the server says whether the kept session still holds.
 async function resume() {
-  show(topicsSkeleton());
+  show(listSkeleton());
   try {
     me = await api('me');
     logout.hidden = false;
