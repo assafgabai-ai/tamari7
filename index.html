@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-WAdfi4KuTQcygDrN+HrMOpDO9cUgtS8BN3D754Nz0/w=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-UsYlFOg6T6fgeluZa1BsPKxxpt/+GPjkWM0yc+8FIT4='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-UsYlFOg6T6fgeluZa1BsPKxxpt/+GPjkWM0yc+8FIT4='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>תמריבוט</title>
@@ -454,7 +454,7 @@ footer span { color: var(--text); }
 /* Sign-in, residents and admin alike: a code and a button, low enough for a thumb. */
 #login:not([hidden]), .admin:has(> .login-form) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 /* When the keyboard shrinks the screen, the space below shrinks with it. */
-.login-form { flex: none; width: min(100% - 56px, 340px); margin: auto auto 14dvh; }
+.login-form { flex: none; width: min(100% - 24px, 340px); margin: auto auto 14dvh; }
 .login-form label { display: block; margin-block-end: 12px; text-align: center; font-size: 18px; }
 .reveal { position: relative; margin-block-end: 10px; }
 .login-form .reveal input { display: block; width: 100%; min-height: 52px; padding: 12px 48px; border: 1px solid #454545; border-radius: 12px; font-size: 18px; text-align: center; direction: ltr; }
@@ -464,6 +464,26 @@ footer span { color: var(--text); }
 .login-form .enter:disabled { opacity: .45; cursor: default; }
 .login-form .error, .login-form .note { text-align: center; margin-block-start: 10px; }
 #login:not([hidden]) ~ footer { display: none; }
+
+/* Room at the sides, so nothing sits under a phone's edge handle or scroll bar. */
+@media (max-width: 520px) { .shell { padding-inline: max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-left)); } }
+
+.with-tool { position: relative; }
+.admin .with-tool textarea { display: block; }
+.link-tool { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid #454545; border-radius: 50%; background: rgb(38 38 38 / 75%); color: var(--text); cursor: pointer; }
+.link-tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.link-tool:hover::after, .link-tool:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--composer); font-size: 12px; white-space: nowrap; pointer-events: none; }
+.shade { position: fixed; inset: 0; z-index: 9; display: flex; align-items: flex-start; justify-content: center; padding: 12dvh 24px 24px; background: rgb(0 0 0 / 70%); }
+.dialog { width: min(100%, 420px); padding: 16px; }
+.admin .dialog .pair { flex-wrap: nowrap; }
+.admin .dialog .pair .wide { flex: 1; margin: 0; }
+
+/* Every press answers at once, in the same purple as a row in the list. */
+.logout:active, .menu:active, .topics button:active, .tabs button:active, .admin .wide:active:not(:disabled), .admin .small:active { background: var(--send-button); }
+.admin .main:active:not(:disabled), .login-form .enter:active:not(:disabled), .fab:active, .action:active, .send:active:not(:disabled) { background: #895ce0; transform: scale(.97); }
+.icon-button:active, .reveal .eye:active, .admin .marks span:active { border-radius: 999px; background: #454545; color: var(--text); }
+.link-tool:active { background: var(--send-button); }
+.feedback:active, .admin summary:active, .results summary:active { color: #c4b5fd; }
 </style>
 </head>
 <body>
@@ -575,6 +595,8 @@ function createNav() {
   let depth = 0;
   let overlay = null;
   history.replaceState({ depth: 0 }, '');
+  // iOS shows :active only on a page that listens for touches.
+  addEventListener('touchstart', () => {}, { passive: true });
   addEventListener('popstate', event => {
     if (overlay) {
       const close = overlay;
