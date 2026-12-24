@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-ghiGWVpwq6YHvhfHgDa6PiwUWJ44sM7OG8e4v1lNahE='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-EqoOhXg+gr9PcYCkr/ZSLVH/T16bF10eeWrIt6AzlpU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול תוכן | תמריבוט</title>
@@ -484,6 +484,10 @@ footer span { color: var(--text); }
 .icon-button:active, .reveal .eye:active, .admin .marks span:active { border-radius: 999px; background: #454545; color: var(--text); }
 .link-tool:active { background: var(--send-button); }
 .feedback:active, .admin summary:active, .results summary:active { color: #c4b5fd; }
+
+.admin.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); }
+/* Widths follow the words, so the longer labels stay on one line. */
+.tabs button { flex: 1 1 auto; padding-inline: 2px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -889,6 +893,15 @@ const tabBar = document.querySelector('#tabs');
 let fabTimer = 0;
 const header = foldingHeader(view, document.querySelector('.topbar'), () => !view.querySelector('textarea'));
 const nav = createNav();
+
+// Fades the bottom of the screen while something is still hidden below it.
+function fadeMore() {
+  const last = view.lastElementChild;
+  view.classList.toggle('more', Boolean(last) && !view.querySelector('.shade') && last.getBoundingClientRect().bottom > view.getBoundingClientRect().bottom + 4);
+}
+view.addEventListener('scroll', fadeMore, { passive: true });
+new ResizeObserver(fadeMore).observe(view);
+new MutationObserver(fadeMore).observe(view, { childList: true, subtree: true });
 let token = '';
 // Kept for this tab only, so a refresh does not sign out; closing the tab does.
 const SESSION = 'tamari7-admin';
@@ -1108,6 +1121,7 @@ async function home() {
   flash = '';
   show(
     message && note(message, 'good'),
+    data.sections.length > 0 && note(data.sections.length === 1 ? 'נושא אחד' : `${data.sections.length} נושאים`, 'count'),
     missed.length && button(`שאלות בלי תשובה (${missed.length})`, guard(() => nav.push(missedScreen))),
     !data.sections.length && note('עוד אין נושאים. אפשר להוסיף כאן, או לטעון את כל התוכן בלשונית "גיבוי וטעינה".'),
     ...data.sections.map(section => tapRow(section.title, section.topic, guard(() => openForm(data, section)), '',

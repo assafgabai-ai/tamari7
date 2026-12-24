@@ -484,6 +484,10 @@ footer span { color: var(--text); }
 .icon-button:active, .reveal .eye:active, .admin .marks span:active { border-radius: 999px; background: #454545; color: var(--text); }
 .link-tool:active { background: var(--send-button); }
 .feedback:active, .admin summary:active, .results summary:active { color: #c4b5fd; }
+
+.admin.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); }
+/* Widths follow the words, so the longer labels stay on one line. */
+.tabs button { flex: 1 1 auto; padding-inline: 2px; white-space: nowrap; }
 </style>
 </head>
 <body>
