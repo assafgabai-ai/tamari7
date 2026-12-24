@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-yKjZk6zBQxYvfH3gSUFKkFfcyVs3YIsCulYgJI2UgxU=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-d0Y+JwYibZonlGX4IR7NJj3TrWgniuD4M0V9b2NjWNY='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-+Qpnm4OWZOGLPvm6ykaaw6jJ3rjSKPw1IST5uIbeVIE=' 'sha256-A63x0v8pfRUXH0AuCYVAyDjZRDaegrUbSBHu9qzne9E=' 'sha256-BDbPKmXsLWxy9YDUk4O7sRnJbGbxLO8X8hpTez7SxLE=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hH2SJyosOc9rZVjr1wuGV6Js5B6ShWeSeD5xpjkcQf8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול המידע | תמריבוט</title>
@@ -627,7 +627,8 @@ footer span { color: var(--text); }
   }
 
   // The lines of a that are not matched in b, keeping order (longest common subsequence).
-  function changedLines(a, b) {
+  // whole: the unchanged lines too, marked with a space.
+  function changedLines(a, b, whole) {
     const common = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
     for (let i = a.length - 1; i >= 0; i--) {
       for (let j = b.length - 1; j >= 0; j--) common[i][j] = a[i] === b[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
@@ -636,7 +637,7 @@ footer span { color: var(--text); }
     let i = 0;
     let j = 0;
     while (i < a.length || j < b.length) {
-      if (i < a.length && j < b.length && a[i] === b[j]) { i++; j++; }
+      if (i < a.length && j < b.length && a[i] === b[j]) { if (whole) lines.push([' ', a[i]]); i++; j++; }
       else if (i < a.length && (j === b.length || common[i + 1][j] >= common[i][j + 1])) lines.push(['-', a[i++]]);
       else lines.push(['+', b[j++]]);
     }
@@ -644,10 +645,11 @@ footer span { color: var(--text); }
   }
 
   // Only the form fields that differ, each with its removed (-) and added (+) lines.
-  function diff(before, after) {
+  function diff(before, after, { whole = false } = {}) {
     const [a, b] = [fieldsOf(before), fieldsOf(after)];
     const split = value => value ? value.split('\n') : [];
-    return FIELDS.map(([key, label]) => ({ label, lines: changedLines(split(a[key]), split(b[key])) })).filter(field => field.lines.length);
+    return FIELDS.map(([key, label]) => ({ label, lines: changedLines(split(a[key]), split(b[key]), whole) }))
+      .filter(field => field.lines.some(([sign]) => sign !== ' '));
   }
 
   function applyChange(kb, change) {
@@ -982,7 +984,7 @@ function openForm(data, section) {
       const next = KbEditor.applyChange(data.kb, change);
       problems = KbValidate.validate(next, { allowPersonal: true });
       if (problems.length) return render();
-      nav.push(() => preview(change, section, KbSearch.parse(next)));
+      nav.push(() => preview(change, data.kb, next));
     });
     show(
       heading(section ? 'עריכת סעיף' : 'סעיף חדש'),
@@ -1001,16 +1003,20 @@ function openForm(data, section) {
   nav.push(render);
 }
 
-function card(section, label, kind) {
-  return el('div', { className: `card preview ${kind}` }, el('small', { textContent: label }), el('strong', { textContent: section.title }),
+function card(section) {
+  return el('div', { className: 'card preview new' }, el('strong', { textContent: section.title }),
     el('p', { textContent: section.text }), ...section.links.map(link => el('span', { className: 'action', textContent: link.label })));
 }
 
-function preview(change, section, nextSections) {
+// The change itself, line by line as in the history; the resident's view is one tap away.
+function preview(change, kb, next) {
   if (!token) return login();
   verify();
   const removing = change.action === 'remove';
-  const after = !removing && nextSections.find(s => s.title === change.section.title.trim().replace(/\s+/g, ' '));
+  const title = removing ? '' : change.section.title.trim().replace(/\s+/g, ' ');
+  const before = change.action === 'add' ? '' : KbEditor.blockOf(kb, change.target);
+  const after = removing ? '' : KbEditor.blockOf(next, title);
+  const shown = !removing && KbSearch.parse(next).find(s => s.title === title);
   const confirm = button(removing ? 'אישור הביטול' : 'אישור ופרסום', async () => {
     confirm.disabled = true;
     try {
@@ -1022,9 +1028,12 @@ function preview(change, section, nextSections) {
       confirm.before(note(error.message, 'bad'));
     }
   }, 'wide main');
-  show(heading('כך זה ישתנה'),
-    section && card(section, removing ? 'יוסר' : 'לפני', 'old'),
-    after && card(after, 'כך הדייר יראה', 'new'),
+  const changes = diffBox(before, after, { whole: true });
+  const headline = { add: 'בדקו את הסעיף החדש', update: 'בדקו את השינוי', remove: 'הסעיף הזה יוסר' }[change.action];
+  show(heading(headline),
+    note(KbEditor.titleOf(after || before)),
+    changes.childElementCount ? changes : note('אין שינוי בסעיף.'),
+    shown && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), card(shown)),
     confirm,
     button('חזרה לתיקון', () => nav.back()));
 }
@@ -1079,11 +1088,11 @@ const changeName = item => {
   return `${what}: ${KbEditor.titleOf(item.after || item.before)}${item.reverted ? ' (שחזור)' : ''}`;
 };
 const kindOf = item => !item.before ? 'added' : !item.after ? 'removed' : '';
-function diffBox(before, after) {
-  return el('div', { className: 'diff' }, ...KbEditor.diff(before, after).flatMap(({ label, lines }) => [
+function diffBox(before, after, options) {
+  return el('div', { className: 'diff' }, ...KbEditor.diff(before, after, options).flatMap(({ label, lines }) => [
     el('small', { textContent: label }),
-    ...lines.map(([sign, text]) => el('div', { className: sign === '+' ? 'added' : 'removed' },
-      el('b', { textContent: sign === '+' ? '+' : '−' }), el('span', { textContent: text || ' ', dir: 'auto' })))
+    ...lines.map(([sign, text]) => el('div', { className: { '+': 'added', '-': 'removed' }[sign] || '' },
+      el('b', { textContent: sign === '-' ? '−' : sign }), el('span', { textContent: text || ' ', dir: 'auto' })))
   ]));
 }
 const when = item => `${item.editor} · ${new Date(item.at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`;
