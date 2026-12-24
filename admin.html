@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-sOAe+b34NgCHA0IeRWwlqY++M7/ZlQsQMU+nf4BHuvY=' 'sha256-702r7O+rKKSfYBsus9YOerHSk9A9ZMpDfl1zZ4JELzE=' 'sha256-R5Bn5IM1lIQ8dkWs+EWG98r6Xvp0CJLwAEu5vdNWtJg=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-NfFRx+C8AGliUhM6M+FYLCrGuhNCZDtChVq/YCVmnH8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-702r7O+rKKSfYBsus9YOerHSk9A9ZMpDfl1zZ4JELzE=' 'sha256-WAdfi4KuTQcygDrN+HrMOpDO9cUgtS8BN3D754Nz0/w=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-Tp232fgI8sfUr8vgH16Xwbz/PlqJsTqPz7DzM/NeI7Q='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול תוכן | תמריבוט</title>
@@ -449,6 +449,20 @@ footer span { color: var(--text); }
 .admin .marks span { display: inline-flex; align-items: center; gap: 3px; }
 .admin .row.tap .marks svg { width: 12px; height: 12px; }
 .tip { position: fixed; z-index: 10; max-width: calc(100vw - 16px); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--composer); color: var(--text); font-size: 12px; box-shadow: 0 6px 18px rgb(0 0 0 / 70%); }
+
+/* Sign-in, residents and admin alike: a code and a button, low enough for a thumb. */
+#login:not([hidden]), .admin:has(> .login-form) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+/* When the keyboard shrinks the screen, the space below shrinks with it. */
+.login-form { flex: none; width: min(100% - 56px, 340px); margin: auto auto 14dvh; }
+.login-form label { display: block; margin-block-end: 12px; text-align: center; font-size: 18px; }
+.reveal { position: relative; margin-block-end: 10px; }
+.login-form .reveal input { display: block; width: 100%; min-height: 52px; padding: 12px 48px; border: 1px solid #454545; border-radius: 12px; font-size: 18px; text-align: center; direction: ltr; }
+.reveal .eye { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.reveal .eye svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.login-form .enter { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--send-button); color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+.login-form .enter:disabled { opacity: .45; cursor: default; }
+.login-form .error, .login-form .note { text-align: center; margin-block-start: 10px; }
+#login:not([hidden]) ~ footer { display: none; }
 </style>
 </head>
 <body>
@@ -549,11 +563,14 @@ footer span { color: var(--text); }
 // Structural checks for the KB. Pure, so the same code can run in Apps Script.
 (function (root) {
   const MAX_SECTION_BYTES = 9000; // One Script Properties value holds up to 9KB.
-  const PERSONAL = /(?<!\d)0\d{1,2}-?\d{3}-?\d{4}(?!\d)|[^\s@()]+@[^\s@()]+\.[a-z]{2,}/i;
+  // An Israeli phone (0 or +972; dashes, spaces or dots) or an email address.
+  const PERSONAL = /(?<!\d)(?:\+?972[-. ]?|0)\d{1,2}[-. ]?\d{3}[-. ]?\d{4}(?!\d)|[^\s@()]+@[^\s@()]+\.[a-z]{2,}/i;
 
   // Byte length without TextEncoder, which Apps Script does not have.
   const bytes = text => encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, 'x').length;
   const personal = text => PERSONAL.test(String(text || ''));
+  // What was found, each once, so the editor sees what is about to be published.
+  const findPersonal = text => [...new Set(String(text || '').match(new RegExp(PERSONAL, 'gi')) || [])].slice(0, 5);
 
   // allowPersonal: a phone or an email is left to the editor's explicit confirmation.
   function validate(kb, { allowPersonal = false } = {}) {
@@ -583,7 +600,7 @@ footer span { color: var(--text); }
     return problems;
   }
 
-  if (typeof module !== 'undefined') module.exports = { validate, personal }; else root.KbValidate = { validate, personal };
+  if (typeof module !== 'undefined') module.exports = { validate, personal, findPersonal }; else root.KbValidate = { validate, personal, findPersonal };
 })(this);
 </script>
 <script>
@@ -787,6 +804,31 @@ function foldingHeader(scroller, header, allowed = () => true) {
   }, { passive: true });
   return { reset() { last = 0; travel = 0; locked = 0; header.classList.remove('folded'); } };
 }
+
+// An eye inside a code field, to check what was typed. The code is hidden again on reset.
+function revealable(input) {
+  const path = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  const eye = Object.assign(document.createElement('button'), { type: 'button', className: 'eye' });
+  const set = shown => {
+    input.type = shown ? 'text' : 'password';
+    eye.setAttribute('aria-label', shown ? 'הסתרת הקוד' : 'הצגת הקוד');
+    eye.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24">${path}${shown ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
+  };
+  const box = Object.assign(document.createElement('div'), { className: 'reveal' });
+  input.replaceWith(box);
+  box.append(input, eye);
+  eye.addEventListener('click', () => set(input.type === 'password'));
+  input.form?.addEventListener('reset', () => set(false));
+  set(false);
+}
+
+// The shape of a card while it loads.
+function skeleton() {
+  const node = Object.assign(document.createElement('div'), { className: 'card skeleton' });
+  node.setAttribute('aria-hidden', 'true');
+  node.append(...[1, 2, 3, 4].map(() => document.createElement('i')));
+  return node;
+}
 </script>
 <script>
 'use strict';
@@ -923,9 +965,10 @@ function verify() { if (token) api('me').catch(() => {}); }
 
 function login(message) {
   if (token) return; // Forward after signing in changes nothing.
-  const code = el('input', { type: 'password', autocomplete: 'off', maxLength: 64, required: true });
-  const enter = submit('כניסה');
-  const form = el('form', {}, field('הקוד האישי שלך', code), enter);
+  const code = el('input', { id: 'code', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, maxLength: 64, required: true });
+  const enter = el('button', { type: 'submit', textContent: 'כניסה', className: 'enter' });
+  const form = el('form', { className: 'login-form' }, el('label', { htmlFor: 'code', textContent: 'הקוד האישי שלך' }), code, enter, message && note(message, 'bad'));
+  revealable(code);
   form.onsubmit = async event => {
     event.preventDefault();
     if (enter.disabled) return;
@@ -939,13 +982,14 @@ function login(message) {
       nav.unwind(0, home);
     } catch (error) { keep(''); login(error.message); }
   };
-  show(form, message && note(message, 'bad'));
+  show(form);
 }
 
 // Loads what a screen needs. A failure is said on screen, never left blank.
-async function fetched(again, job) {
+async function fetched(again, job, waiting = note('טוען…')) {
   const ticket = screen;
-  view.append(note('טוען…', 'loading'));
+  waiting.classList.add('loading');
+  view.append(waiting);
   try {
     const data = await job();
     view.querySelector('.loading')?.remove();
@@ -1013,12 +1057,15 @@ async function load() {
   return { kb, version, marks, sections: KbSearch.parse(kb) };
 }
 
+// The topics list in outline while it loads.
+const topicsSkeleton = () => el('div', {}, skeleton(), skeleton(), skeleton());
+
 async function home() {
   if (!token) return login();
   fresh = null;
   show();
   tabs(home);
-  const loaded = await fetched(home, () => Promise.all([load(), api('missed').then(answer => answer.items)]));
+  const loaded = await fetched(home, () => Promise.all([load(), api('missed').then(answer => answer.items)]), topicsSkeleton());
   if (!loaded) return;
   const [data, missed] = loaded;
   const message = flash;
@@ -1331,7 +1378,7 @@ async function backupScreen(message) {
 
 // After a refresh: the server says whether the kept session still holds.
 async function resume() {
-  show(note('טוען…'));
+  show(topicsSkeleton());
   try {
     me = await api('me');
     logout.hidden = false;

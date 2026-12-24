@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-R5Bn5IM1lIQ8dkWs+EWG98r6Xvp0CJLwAEu5vdNWtJg=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-3taC+QPzgDBERaYA2sLNg+PBl/1wb6naBaveOcadQhI='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-WAdfi4KuTQcygDrN+HrMOpDO9cUgtS8BN3D754Nz0/w=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-9cZSM3icZd48f0nWDeDniY0jqHa3Dt2Vhb65bLASRXY='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>תמריבוט</title>
@@ -449,14 +449,27 @@ footer span { color: var(--text); }
 .admin .marks span { display: inline-flex; align-items: center; gap: 3px; }
 .admin .row.tap .marks svg { width: 12px; height: 12px; }
 .tip { position: fixed; z-index: 10; max-width: calc(100vw - 16px); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--composer); color: var(--text); font-size: 12px; box-shadow: 0 6px 18px rgb(0 0 0 / 70%); }
+
+/* Sign-in, residents and admin alike: a code and a button, low enough for a thumb. */
+#login:not([hidden]), .admin:has(> .login-form) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+/* When the keyboard shrinks the screen, the space below shrinks with it. */
+.login-form { flex: none; width: min(100% - 56px, 340px); margin: auto auto 14dvh; }
+.login-form label { display: block; margin-block-end: 12px; text-align: center; font-size: 18px; }
+.reveal { position: relative; margin-block-end: 10px; }
+.login-form .reveal input { display: block; width: 100%; min-height: 52px; padding: 12px 48px; border: 1px solid #454545; border-radius: 12px; font-size: 18px; text-align: center; direction: ltr; }
+.reveal .eye { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.reveal .eye svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.login-form .enter { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--send-button); color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+.login-form .enter:disabled { opacity: .45; cursor: default; }
+.login-form .error, .login-form .note { text-align: center; margin-block-start: 10px; }
+#login:not([hidden]) ~ footer { display: none; }
 </style>
 </head>
 <body>
   <main class="shell">
     <header class="topbar"><div class="brand-mark" aria-hidden="true">🤖</div><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>תמריבוט</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button></header>
-    <section id="login" class="card login-card" aria-labelledby="login-title">
-      <div class="icon">✳</div><p class="eyebrow">כל המידע על הבניין</p><h2 id="login-title">שלום, שכנים</h2><p class="muted">יש להקליד את קוד הכניסה שקיבלת מהוועד.</p>
-      <form id="access-form"><label for="access-code">קוד כניסה</label><div class="input-row"><input id="access-code" name="code" type="password" autocomplete="off" required maxlength="64" placeholder="קוד כניסה"><button class="primary" type="submit">כניסה <span aria-hidden="true">←</span></button></div><p class="error" id="login-error" role="alert"></p></form>
+    <section id="login" aria-labelledby="login-title">
+      <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input id="access-code" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p></form>
     </section>
     <section id="app" class="search-region" hidden aria-label="חיפוש מידע על הבניין">
       <nav id="topics" class="topics" aria-label="נושאים"></nav>
@@ -657,6 +670,31 @@ function foldingHeader(scroller, header, allowed = () => true) {
   }, { passive: true });
   return { reset() { last = 0; travel = 0; locked = 0; header.classList.remove('folded'); } };
 }
+
+// An eye inside a code field, to check what was typed. The code is hidden again on reset.
+function revealable(input) {
+  const path = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  const eye = Object.assign(document.createElement('button'), { type: 'button', className: 'eye' });
+  const set = shown => {
+    input.type = shown ? 'text' : 'password';
+    eye.setAttribute('aria-label', shown ? 'הסתרת הקוד' : 'הצגת הקוד');
+    eye.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24">${path}${shown ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
+  };
+  const box = Object.assign(document.createElement('div'), { className: 'reveal' });
+  input.replaceWith(box);
+  box.append(input, eye);
+  eye.addEventListener('click', () => set(input.type === 'password'));
+  input.form?.addEventListener('reset', () => set(false));
+  set(false);
+}
+
+// The shape of a card while it loads.
+function skeleton() {
+  const node = Object.assign(document.createElement('div'), { className: 'card skeleton' });
+  node.setAttribute('aria-hidden', 'true');
+  node.append(...[1, 2, 3, 4].map(() => document.createElement('i')));
+  return node;
+}
 </script>
 <script>
 'use strict';
@@ -687,7 +725,7 @@ const app = $('#app');
 const query = $('#query');
 const results = $('#results');
 // Long enough for slow typists; the search button skips it.
-const DEBOUNCE_MS = 2500;
+const DEBOUNCE_MS = 1500;
 const SUBMIT_MS = 1000;
 const nav = createNav();
 const header = foldingHeader(app, $('.topbar'));
@@ -706,13 +744,6 @@ function card(section, open, question) {
     form.searchParams.set('entry.655595634', section.title);
     node.append(element('a', { className: 'feedback', textContent: 'לא עזר? אפשר לספר לנו', href: form.href, target: '_blank', rel: 'noopener noreferrer' }));
   }
-  return node;
-}
-
-function skeleton() {
-  const node = element('div', { className: 'card skeleton' });
-  node.setAttribute('aria-hidden', 'true');
-  node.append(element('i', {}), element('i', {}), element('i', {}), element('i', {}));
   return node;
 }
 
@@ -844,7 +875,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 $('#access-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const enter = $('#access-form button');
+  const enter = $('#access-form [type=submit]');
   if (enter.disabled) return;
   enter.disabled = true;
   $('#login-error').textContent = 'בודק…';
@@ -863,6 +894,7 @@ $('#access-form').addEventListener('submit', async event => {
   $('#access-form').reset();
   showApp().then(() => query.focus());
 });
+revealable($('#access-code'));
 confirmExit(nav, $('#logout'), () => showLogin());
 query.addEventListener('input', onType);
 query.addEventListener('keydown', event => {
