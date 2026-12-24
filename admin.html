@@ -492,7 +492,8 @@ footer span { color: var(--text); }
 /* Residents start from the categories: two large columns that fit one screen. */
 .topics.categories { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .topics.categories button, .topics.categories .chip-skeleton { min-height: 64px; border-radius: 16px; font-size: 17px; font-weight: 600; }
-.topics.categories > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.topics.categories h2 { grid-column: 1 / -1; margin: 0; font-size: 18px; }
+.topics.categories > :last-of-type:nth-of-type(odd):not(h2) { grid-column: 1 / -1; }
 .topics .back { flex: 0 0 100%; min-height: 44px; padding-inline: 4px; border: 0; background: none; font-size: 18px; font-weight: 700; text-align: start; }
 .topics .back::before { content: "→"; margin-inline-end: 10px; }
 </style>

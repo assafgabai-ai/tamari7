@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-N7V53G8FDTRmnwx4lBPzfTwaiM4u5sMkY+MSGuJHfeE='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-9cFBnI9UToRA+chvV5Dtgv0t3hOQYHHe2QYgAc7wl3g='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>תמריבוט</title>
@@ -492,7 +492,8 @@ footer span { color: var(--text); }
 /* Residents start from the categories: two large columns that fit one screen. */
 .topics.categories { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .topics.categories button, .topics.categories .chip-skeleton { min-height: 64px; border-radius: 16px; font-size: 17px; font-weight: 600; }
-.topics.categories > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.topics.categories h2 { grid-column: 1 / -1; margin: 0; font-size: 18px; }
+.topics.categories > :last-of-type:nth-of-type(odd):not(h2) { grid-column: 1 / -1; }
 .topics .back { flex: 0 0 100%; min-height: 44px; padding-inline: 4px; border: 0; background: none; font-size: 18px; font-weight: 700; text-align: start; }
 .topics .back::before { content: "→"; margin-inline-end: 10px; }
 </style>
@@ -828,6 +829,9 @@ function button(text, action, className = '') {
   return node;
 }
 
+// Says the categories are information, not live status.
+const categoriesHeading = () => element('h2', { textContent: 'מידע ונהלים בבניין' });
+
 // The categories first; the topics of one category after choosing it.
 function drawTopics() {
   const box = $('#topics');
@@ -840,7 +844,7 @@ function drawTopics() {
     box.replaceChildren(back, ...inside.map(section => button(section.title, () => openSection(section))));
     return;
   }
-  box.replaceChildren(...[...new Set(sections.map(categoryOf))].map(name => button(name, () => {
+  box.replaceChildren(categoriesHeading(), ...[...new Set(sections.map(categoryOf))].map(name => button(name, () => {
     if (alive()) nav.push(() => showTopics(name));
   })));
 }
@@ -934,7 +938,7 @@ function showApp() {
   // First entry: the categories in outline until they arrive.
   else {
     $('#topics').classList.add('categories');
-    $('#topics').replaceChildren(...Array.from({ length: 6 }, () => {
+    $('#topics').replaceChildren(categoriesHeading(), ...Array.from({ length: 6 }, () => {
       const chip = element('i', { className: 'chip-skeleton' });
       chip.setAttribute('aria-hidden', 'true');
       return chip;
