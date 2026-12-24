@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-YJUH1EE8vvCUQ+RpmRIwGGS9iVaiJbDbErwWxcC79qQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-r+hpr69o1Iv/81OiMwmGTHAz4kNe/96GRH+wHBsEio0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>מידע ונהלים בבניין</title>
@@ -518,6 +518,9 @@ footer span { color: var(--text); }
 .clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .clear:disabled { visibility: hidden; }
 .clear:active { background: var(--send-button); color: var(--text); }
+
+/* Under the button that opens an app, for whoever has not installed it. */
+.install { display: block; margin-block-start: 6px; color: var(--muted); font-size: 13px; text-align: center; }
 </style>
 </head>
 <body>
@@ -791,10 +794,28 @@ let onResult = false; // An answer or a search is one level below the topics.
 
 function element(tag, props) { return Object.assign(document.createElement(tag), props); }
 
+// The content keeps an ordinary link to Hombi's download page; here it becomes the way
+// into the app that suits this device. None of these links reaches a screen inside it.
+const HOMBI_DOWNLOAD = /^https:\/\/(www\.)?hombi\.co\/download\.html$/;
+const HOMBI_PACKAGE = 'com.ionicframework.vaadapp212468';
+
+function appLinks(link) {
+  const anchor = (textContent, href, className = 'action') => element('a', { className, textContent, href, rel: 'noopener noreferrer' });
+  const outside = node => Object.assign(node, { target: '_blank' });
+  if (!HOMBI_DOWNLOAD.test(link.url)) return [outside(anchor(link.label, link.url))];
+  // Android opens the installed app, or the store when there is none.
+  if (/Android/.test(navigator.userAgent)) return [anchor('פתיחת Hombi', `intent://app/#Intent;scheme=hombi;package=${HOMBI_PACKAGE};end`)];
+  // An iPad introduces itself as a Mac with a touch screen.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    return [anchor('פתיחת Hombi', 'hombi://app/'), outside(anchor('עוד לא מותקנת? להתקנה', link.url, 'install'))];
+  }
+  return [outside(anchor('פתיחת Hombi בדפדפן', 'https://www.hombi.co/site/index.html#/main'))];
+}
+
 function card(section, open) {
   const node = element('details', { className: 'card', open });
   node.append(element('summary', { textContent: section.title }), element('p', { textContent: section.text }));
-  for (const link of section.links) node.append(element('a', { className: 'action', textContent: link.label, href: link.url, target: '_blank', rel: 'noopener noreferrer' }));
+  for (const link of section.links) node.append(...appLinks(link));
   return node;
 }
 
