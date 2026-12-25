@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-b1i5WjtJu5/S+MbcTuzS7dNe5wMuXSnmuJVs0Zg9jYw='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-qJK5+LuJzsIu8V2LYIeRCq5tw5oAH6Wr5lB5QDqnzMg='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
@@ -72,15 +72,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.primary, .send {
-  border: 0;
-  background: var(--press);
-  color: var(--on-accent);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 400;
-}
-.primary:disabled, .send:disabled { color: var(--on-accent-dim); opacity: 1; cursor: default; }
 .error { min-height: 20px; margin: 8px 0 0; color: var(--danger); font-size: 12px; }
 .logout {
   flex: none;
@@ -101,7 +92,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .composer {
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 4px 8px;
   margin: 8px 0 0;
@@ -135,22 +126,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .composer textarea::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); opacity: 1; }
 .composer textarea:disabled { color: var(--field-text); -webkit-text-fill-color: var(--field-text); opacity: 1; }
 .composer:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.send {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--send-button);
-  transition: background-color 120ms ease, transform 120ms ease;
-}
-.send svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.send:hover:not(:disabled) { background: var(--accent-press); }
-.send:active:not(:disabled) { transform: scale(.94); }
-.send:disabled { background: var(--accent-disabled); }
-.send:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -163,7 +138,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   border: 0;
 }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .send { transition: none; } }
 @media (max-width: 520px) {
   .shell { padding-inline: max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-left)); }
   .topbar { min-height: 52px; }
@@ -185,9 +159,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   --muted: #a3a3a3;
   --send-button: #7849d1;
   --on-accent: #f5f5f5;
-  --on-accent-dim: #d4d4d4;
   --accent-press: #895ce0;
-  --accent-disabled: #563a85;
   --accent-text: #c4b5fd;
   --focus: #757575;
   --press: #454545;
@@ -224,9 +196,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     --muted: #5c5c66;
     --send-button: #7849d1;
     --on-accent: #ffffff;
-    --on-accent-dim: #ffffff;
     --accent-press: #6536bd;
-    --accent-disabled: #a78bdc;
     --accent-text: #5b2fb0;
     --focus: #6b6b73;
     --press: #dcdce1;
@@ -365,7 +335,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 
 /* Every press answers at once, in the same purple as a row in the list. */
 .logout:active, .menu:active, .topics button:active, .tabs button:active, .admin .wide:active:not(:disabled), .admin .small:active { background: var(--send-button); color: var(--on-accent); }
-.admin .main:active:not(:disabled), .login-form .enter:active:not(:disabled), .fab:active, .action:active, .send:active:not(:disabled) { background: var(--accent-press); transform: scale(.97); }
+.admin .main:active:not(:disabled), .login-form .enter:active:not(:disabled), .fab:active, .action:active { background: var(--accent-press); transform: scale(.97); }
 .icon-button:active, .reveal .eye:active, .admin .marks span:active { border-radius: 999px; background: var(--press); color: var(--text); }
 .link-tool:active { background: var(--send-button); color: var(--on-accent); }
 .feedback:active, .admin summary:active, .results summary:active { color: var(--accent-text); }
@@ -398,7 +368,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .wrong button:active { background: var(--send-button); color: var(--on-accent); }
 
 /* The X that empties the search; its place is kept so the text does not jump. */
-.composer:has(.clear) { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+.composer:has(.clear) { grid-template-columns: 40px minmax(0, 1fr); }
 .clear { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 .clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .clear:disabled { visibility: hidden; }
@@ -457,7 +427,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       <nav id="topics" class="topics" aria-label="נושאים"></nav>
       <div id="results" class="results" aria-live="polite"></div>
     </section>
-    <form id="search-form" class="composer" role="search" hidden><button id="clear" class="clear" type="button" aria-label="מחיקת הטקסט" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button><label class="visually-hidden" for="query">מה מחפשים?</label><textarea id="query" rows="1" maxlength="200" enterkeyhint="search" placeholder="מה רצית לדעת?"></textarea><button id="go" class="send" type="submit" aria-label="חיפוש" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button></form>
+    <form id="search-form" class="composer" role="search" hidden><button id="clear" class="clear" type="button" aria-label="מחיקת הטקסט" disabled><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button><label class="visually-hidden" for="query">מה מחפשים?</label><textarea id="query" rows="1" maxlength="200" enterkeyhint="search" placeholder="מה רצית לדעת?"></textarea></form>
   </main>
 <script>
 'use strict';
@@ -719,6 +689,7 @@ const nav = createNav();
 const header = foldingHeader(app, $('.topbar'));
 let sections = [];
 let pending = 0;
+let closedByResults = false; // The keyboard was closed for the resident, mid-typing perhaps.
 let category = null; // The open category; null shows the categories.
 let onResult = false; // An answer or a search is one level below the topics.
 
@@ -874,7 +845,15 @@ function wait(ms) {
     results.setAttribute('aria-busy', 'true');
     results.replaceChildren(element('p', { className: 'searching', textContent: 'רגע, מחפשת… 🔎' }), skeleton(), skeleton());
   }
-  pending = setTimeout(render, ms);
+  pending = setTimeout(() => { render(); closeKeyboard(); }, ms);
+}
+
+// Once there are answers the keyboard leaves the screen to them. Without answers it
+// stays, for another try.
+function closeKeyboard() {
+  if (document.activeElement !== query || !results.querySelector('.card')) return;
+  closedByResults = true;
+  query.blur();
 }
 
 // Back from an answer returns to where it was opened from.
@@ -954,7 +933,6 @@ function alive() {
 }
 
 function syncButtons() {
-  $('#go').disabled = !searchable();
   $('#clear').disabled = !query.value;
 }
 
@@ -968,6 +946,7 @@ function resizeQuery() {
 }
 
 function onType() {
+  closedByResults = false;
   if (!alive()) return;
   check();
   resizeQuery();
@@ -1185,11 +1164,12 @@ query.addEventListener('keydown', event => {
 // Keeps the keyboard as it was while the X is pressed.
 $('#clear').addEventListener('pointerdown', event => event.preventDefault());
 $('#clear').addEventListener('click', () => { query.value = ''; query.focus(); onType(); });
-// The button and the keyboard's search key both submit the form.
+// The keyboard's search key, or Enter, submits the form.
 $('#search-form').addEventListener('submit', event => {
   event.preventDefault();
   if (!searchable() || !alive()) return;
   openView();
+  closedByResults = false;
   query.blur(); // Close the phone keyboard so the answers are visible.
   wait(SUBMIT_MS);
 });
@@ -1197,12 +1177,13 @@ if (Number(localStorage.getItem(SESSION_KEY)) > Date.now() && localStorage.getIt
 
 // A tap anywhere on the bar starts typing. When the bar was idle, the previous
 // text is selected so the next key starts a new search; later taps move the cursor.
+// After the keyboard was closed by the answers, the text is left to be continued.
 let wasFocused = false;
 $('#search-form').addEventListener('pointerdown', () => { wasFocused = document.activeElement === query; });
 $('#search-form').addEventListener('click', event => {
   if (event.target.closest('button') || wasFocused) return;
   query.focus();
-  query.select();
+  if (!closedByResults) query.select();
 });
 </script>
 </body>
