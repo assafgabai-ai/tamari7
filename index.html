@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-jnzneslvGXFRHUxPxlLZACNmh/XsScCcv6HysOR/g0Q='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-VCpEeg1rj3QhOWr4sy1qXXvGrnUlmxT7SLnyfUmdYxU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>מידע ונהלים בבניין</title>
@@ -534,6 +534,11 @@ footer span { color: var(--text); }
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: #895ce0; transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid rgb(255 255 255 / 10%); line-height: 1.4; }
+.card.peek > p { max-height: 6.8em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); cursor: pointer; }
+.card .more { display: block; margin: 0 auto; }
+.dialog .kind { display: flex; gap: 20px; margin-block-end: 8px; }
+.dialog .kind label { display: flex; align-items: center; gap: 6px; }
+.dialog .kind input { width: 18px; height: 18px; margin: 0; padding: 0; }
 .phone-group { display: block; margin-block: 14px 2px; color: var(--muted); font-size: 14px; }
 
 /* Secondary actions: text only, still a comfortable target. */
@@ -598,7 +603,7 @@ footer span { color: var(--text); }
       const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
       const keywords = meta['מילים'] || '';
       return { title, topic: meta['נושא'] || '', keywords, body, text, links,
-        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body).map(inflections) };
+        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(tel:/g, '](')).map(inflections) };
     });
   }
 
@@ -863,7 +868,34 @@ function rowsOf(line) {
     ...[...codes[2].matchAll(/([^,\d]+) (\d{4})/g)].map(([, name, number]) => phoneRow(name.trim(), number))];
 }
 
+// Phones the editor declared, as [name](tel:number). A line that is only that becomes a row.
+const TEL = /\[([^\]\n]+)\]\(tel:(\*?[\d-]+)\)/g;
+const TEL_LINE = /^(?:[•*-]\s*)?\[([^\]\n]+)\]\(tel:(\*?[\d-]+)\)\.?$/;
+
+function declaredNodes(text) {
+  const nodes = [];
+  let plain = [];
+  const flush = () => {
+    const parts = plain.join('\n').split(TEL); // text, name, number, text...
+    for (let i = 0; plain.length && i < parts.length; i += 3) {
+      nodes.push(parts[i]);
+      if (i + 2 < parts.length) nodes.push(parts[i + 1] === parts[i + 2] ? '' : `${parts[i + 1]} `, bubble(parts[i + 2]));
+    }
+    plain = [];
+  };
+  for (const line of text.split('\n')) {
+    const row = line.trim().match(TEL_LINE);
+    if (!row) { plain.push(line); continue; }
+    flush();
+    nodes.push(phoneRow(row[1], row[2]));
+  }
+  flush();
+  return nodes;
+}
+
+// Until the content declares its phones, a section without any is still guessed from its text.
 function contentNodes(text) {
+  if (text.includes('](tel:')) return declaredNodes(text);
   const nodes = [];
   let plain = [];
   const flush = () => { if (plain.length) nodes.push(...withPhones(plain.join('\n'))); plain = []; };
@@ -911,6 +943,22 @@ function card(section, open) {
   for (const link of links.slice(1)) link.className = 'quiet-link';
   node.append(...links);
   return node;
+}
+
+// With more answers below it, a long first answer shows only its first lines and fades
+// out, so they are seen. A tap on it, or on its title, shows all of it.
+function peek(node) {
+  const text = node.querySelector('p');
+  node.classList.add('peek');
+  if (text.scrollHeight <= text.clientHeight + 4) return node.classList.remove('peek');
+  const more = button('להצגת הכול', () => open(), 'quiet-link more');
+  const open = () => { node.classList.remove('peek'); more.remove(); };
+  text.after(more);
+  node.addEventListener('click', event => {
+    if (!node.classList.contains('peek') || event.target.closest('a')) return;
+    event.preventDefault(); // The title shows the rest instead of closing the card.
+    open();
+  });
 }
 
 // Keeps one continuous skeleton while the resident is still typing.
@@ -1030,6 +1078,7 @@ function render() {
   app.scrollTop = 0;
   const found = KbSearch.search(sections, query.value);
   results.replaceChildren(...found.map((section, index) => card(section, index === 0)));
+  if (found.length > 1) peek(results.firstElementChild);
   if (found.length) results.append(wrongAnswer(query.value.trim(), found));
   const asked = KbSearch.words(query.value).length > 0;
   $('#topics').hidden = found.length > 0 || asked; // Leave the screen to the answers while searching.

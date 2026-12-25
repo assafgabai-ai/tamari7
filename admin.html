@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-2hTOlN05xn+TUuwmN1sqayZrWICavc/RubQn9weVqGw='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-j7FSUtBTacNLI2XIAzFffAMaoXnJqL+CEYqR9VtrhEw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-+RIWTJV2YTLINSIIf1PLGe22MvUd36nMvST+byPGznU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול תוכן | תמריבוט</title>
@@ -530,7 +530,16 @@ footer span { color: var(--text); }
 .next .action { margin: 0; }
 .wrong .failed { color: #ffb4a9; font-size: 14px; }
 .wrong .failed:empty { display: none; }
-.phone { color: inherit; font-weight: 700; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.phone { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: var(--send-button); color: var(--text); font-weight: 700; line-height: 20px; text-decoration: none; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.phone:active { background: #895ce0; transform: scale(.97); }
+.phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid rgb(255 255 255 / 10%); line-height: 1.4; }
+.card.peek > p { max-height: 6.8em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); cursor: pointer; }
+.card .more { display: block; margin: 0 auto; }
+.dialog .kind { display: flex; gap: 20px; margin-block-end: 8px; }
+.dialog .kind label { display: flex; align-items: center; gap: 6px; }
+.dialog .kind input { width: 18px; height: 18px; margin: 0; padding: 0; }
+.phone-group { display: block; margin-block: 14px 2px; color: var(--muted); font-size: 14px; }
 
 /* Secondary actions: text only, still a comfortable target. */
 .quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
@@ -588,7 +597,7 @@ footer span { color: var(--text); }
       const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
       const keywords = meta['מילים'] || '';
       return { title, topic: meta['נושא'] || '', keywords, body, text, links,
-        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body).map(inflections) };
+        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(tel:/g, '](')).map(inflections) };
     });
   }
 
@@ -666,7 +675,7 @@ footer span { color: var(--text); }
       seen.add(title);
       if (!body) problems.push(`${name} חסר תוכן.`);
       if (/^#\s/m.test(raw)) problems.push(`${name} יש כותרת עם # אחד.`);
-      const bad = [...body.matchAll(/\]\((?!https:\/\/)[^)]*\)/g)].length + (body.match(/\bhttp:\/\//g) || []).length;
+      const bad = [...body.matchAll(/\]\((?!https:\/\/|tel:\*?[\d-]+\))[^)]*\)/g)].length + (body.match(/\bhttp:\/\//g) || []).length;
       if (bad) problems.push(`${name} יש קישור שאינו https.`);
       if (!allowPersonal && personal(`${title}\n${raw}`)) problems.push(`${name} יש טלפון או מייל.`);
       if (bytes(part) > MAX_SECTION_BYTES) problems.push(`${name} התוכן ארוך מדי.`);
@@ -782,7 +791,17 @@ footer span { color: var(--text); }
     return `${before}${before ? '\n' : ''}[${name}](${url})`;
   }
 
-  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink };
+  // A declared phone number, on a line of its own: the pages show what is declared.
+  function addPhone(text, label, number) {
+    const name = oneLine(label).replace(/[\[\]]/g, '');
+    const phone = oneLine(number).replace(/ /g, '-');
+    if (!name || !phone) throw new Error('צריך גם שם וגם מספר טלפון.');
+    if (!/^\*?\d(-?\d){1,14}$/.test(phone)) throw new Error('מספר הטלפון לא תקין. אפשר ספרות, מקפים וכוכבית בהתחלה.');
+    const before = String(text || '').replace(/\s+$/, '');
+    return `${before}${before ? '\n' : ''}[${name}](tel:${phone})`;
+  }
+
+  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink, addPhone };
   if (typeof module !== 'undefined') module.exports = api; else root.KbEditor = api;
 })(this);
 </script>
@@ -1186,8 +1205,8 @@ const LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5
 
 // The content box, with the button that adds a link floating in its middle.
 function contentField(area) {
-  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור', onclick: () => linkDialog(area) });
-  tool.dataset.tip = 'הוסף קישור';
+  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור או טלפון', onclick: () => linkDialog(area) });
+  tool.dataset.tip = 'הוסף קישור או טלפון';
   tool.innerHTML = LINK_ICON;
   return el('div', { className: 'field' }, el('label', { htmlFor: area.id }, el('span', { textContent: 'תוכן' })),
     el('div', { className: 'with-tool' }, area, tool));
@@ -1198,13 +1217,29 @@ function linkDialog(area) {
   const label = el('input', { maxLength: 60 });
   const address = el('input', { maxLength: 500, dir: 'ltr', inputMode: 'url', autocapitalize: 'off', spellcheck: false, placeholder: 'https://' });
   const problem = note('', 'bad');
-  const form = el('form', { className: 'card dialog', noValidate: true }, field('טקסט הכפתור', label), field('קישור', address), problem,
-    el('div', { className: 'pair' }, submit('הוספה'), button('ביטול', () => nav.dismiss())));
+  const labelField = field('טקסט הכפתור', label);
+  const addressField = field('קישור', address);
+  // The same window declares a phone number; only the second box changes.
+  let phone = false;
+  const kind = (text, value) => {
+    const input = el('input', { type: 'radio', name: 'kind', checked: phone === value });
+    input.onchange = () => {
+      phone = value;
+      labelField.querySelector('span').textContent = phone ? 'שם' : 'טקסט הכפתור';
+      addressField.querySelector('span').textContent = phone ? 'מספר טלפון' : 'קישור';
+      address.inputMode = phone ? 'tel' : 'url';
+      address.placeholder = phone ? '077-000-0000' : 'https://';
+      problem.textContent = '';
+    };
+    return el('label', {}, input, text);
+  };
+  const form = el('form', { className: 'card dialog', noValidate: true }, el('div', { className: 'kind' }, kind('קישור', false), kind('טלפון', true)),
+    labelField, addressField, problem, el('div', { className: 'pair' }, submit('הוספה'), button('ביטול', () => nav.dismiss())));
   const shade = el('div', { className: 'shade' }, form);
   form.onsubmit = event => {
     event.preventDefault();
     let next;
-    try { next = KbEditor.addLink(area.value, label.value, address.value); } catch (error) { problem.textContent = error.message; return; }
+    try { next = (phone ? KbEditor.addPhone : KbEditor.addLink)(area.value, label.value, address.value); } catch (error) { problem.textContent = error.message; return; }
     if (next.length > area.maxLength) { problem.textContent = 'אין מקום לקישור, התוכן ארוך מדי.'; return; }
     area.value = next;
     area.oninput();
@@ -1250,7 +1285,7 @@ function openForm(data, section) {
 
 function card(section) {
   return el('div', { className: 'card preview new' }, el('strong', { textContent: section.title }),
-    el('p', { textContent: section.text }), ...section.links.map(link => el('span', { className: 'action', textContent: link.label })));
+    el('p', { textContent: section.text.replace(/\[([^\]\n]+)\]\(tel:(\*?[\d-]+)\)/g, '$1 📞 $2') }), ...section.links.map(link => el('span', { className: 'action', textContent: link.label })));
 }
 
 // The change itself, line by line as in the history; the resident's view is one tap away.
