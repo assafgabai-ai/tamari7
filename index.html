@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-MgpZO9OfgHr1D+Mp2S2tTDKjT+VyL0wWUIzhbhE8Jdc='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-7ceCMioGBLbm3e2XU0U5ro74YMVx8YfjIxGAQDCBTZQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>מידע ונהלים בבניין</title>
@@ -878,7 +878,7 @@ function wait(ms) {
     results.setAttribute('aria-busy', 'true');
     results.replaceChildren(element('p', { className: 'searching', textContent: 'מחפש…' }), skeleton(), skeleton());
   }
-  pending = setTimeout(() => { render(); reportMissed(); }, ms);
+  pending = setTimeout(render, ms);
 }
 
 // Back from an answer returns to where it was opened from.
@@ -991,10 +991,14 @@ function render() {
   const asked = KbSearch.words(query.value).length > 0;
   $('#topics').hidden = found.length > 0 || asked; // Leave the screen to the answers while searching.
   if (!found.length && asked) {
+    const sentNote = element('small', { className: 'privacy-hint centered' });
     results.append(
       element('p', { className: 'not-found', textContent: 'לא מצאנו תשובה' }),
       nextSteps(query.value.trim()),
-      element('small', { className: 'privacy-hint centered', textContent: 'נשמר בלי שם, לא להקליד קודים.' }));
+      sentNote);
+    reportMissed(query.value.trim()).then(sent => {
+      if (sent) sentNote.textContent = 'העברנו את השאלה לצוות כדי לבדוק מה לא עבד. לא שלחנו פרטים מזהים 🙏🏽';
+    });
   }
 }
 
@@ -1042,12 +1046,13 @@ function wrongAnswer(text, found) {
 }
 
 // The text of a search that found nothing is sent on its own, once per visit.
-const reported = new Set();
-function reportMissed() {
-  const text = query.value.trim();
-  if (app.hidden || !searchable() || reported.has(text) || KbSearch.search(sections, text).length) return;
-  reported.add(text);
-  call('missed-add', { text }, localStorage.getItem(TOKEN_KEY)).catch(() => {});
+// A failed send is forgotten, so the next time it is tried again.
+const reported = new Map();
+function reportMissed(text) {
+  if (!reported.has(text)) {
+    reported.set(text, sendReport({ text }).then(sent => { if (!sent) reported.delete(text); return sent; }));
+  }
+  return reported.get(text);
 }
 
 function savedCopy() {
