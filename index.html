@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-qqM2wojuXqiBf4WfAtIpfMbQHM410cMJcFGGIOWH+A8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-plrKNdzG8WiCIw3Vh653mG04lI52AbSDKe8lgy1ajVo='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
@@ -685,6 +685,11 @@ const results = $('#results');
 // Long enough for slow typists; the search button skips it.
 const DEBOUNCE_MS = 1500;
 const SUBMIT_MS = 1000;
+// A search with no answer is listed for the editors once it is final: the search key was
+// pressed, or the text rested this long. Half a sentence would only fill the list.
+const REPORT_AFTER_MS = 6000;
+let reportTimer = 0;
+let submitted = false;
 const nav = createNav();
 const header = foldingHeader(app, $('.topbar'));
 let sections = [];
@@ -947,6 +952,8 @@ function resizeQuery() {
 
 function onType() {
   closedByResults = false;
+  submitted = false;
+  clearTimeout(reportTimer);
   if (!alive()) return;
   check();
   resizeQuery();
@@ -969,6 +976,7 @@ function showAnswers(found) {
 
 function render() {
   clearTimeout(pending);
+  clearTimeout(reportTimer);
   results.removeAttribute('aria-busy');
   app.scrollTop = 0;
   const found = KbSearch.search(sections, query.value);
@@ -983,10 +991,18 @@ function render() {
       element('p', { className: 'not-found', textContent: 'לא מצאתי את מה שחיפשת 🫤' }),
       nextSteps(query.value.trim()),
       sentNote);
-    reportOnce('none', { text: query.value.trim() }).then(sent => {
-      if (sent) sentNote.textContent = 'העברתי את השאלה לצוות כדי לבדוק מה לא עבד. לא שלחתי פרטים מזהים 🙏🏽';
-    });
+    reportMissed(query.value.trim(), sentNote);
   }
+}
+
+// Words such as "איפה" or "יש" alone say nothing to fix.
+function reportMissed(text, sentNote) {
+  if (!KbSearch.terms(text).length) return;
+  const send = () => reportOnce('none', { text }).then(sent => {
+    if (sent) sentNote.textContent = 'העברתי את השאלה לצוות כדי לבדוק מה לא עבד. לא שלחתי פרטים מזהים 🙏🏽';
+  });
+  if (submitted) send();
+  else reportTimer = setTimeout(send, REPORT_AFTER_MS - DEBOUNCE_MS);
 }
 
 // Thanks are said only for what the server confirmed it received.
@@ -1126,6 +1142,7 @@ function showLogin(message = '') {
   if (nav.depth) nav.unwind(0, () => {});
   for (const key of [SESSION_KEY, TOKEN_KEY, COPY_KEY]) localStorage.removeItem(key);
   sections = []; category = null; onResult = false; $('#topics').replaceChildren(); header.reset();
+  clearTimeout(reportTimer);
   app.hidden = true; $('#search-form').hidden = true; $('#logout').hidden = true; login.hidden = false;
   clearTimeout(pending); results.removeAttribute('aria-busy');
   query.value = ''; syncButtons(); results.replaceChildren(); $('#topics').hidden = false; $('#access-form').reset();
@@ -1169,6 +1186,7 @@ $('#search-form').addEventListener('submit', event => {
   event.preventDefault();
   if (!searchable() || !alive()) return;
   openView();
+  submitted = true;
   closedByResults = false;
   // Close the phone keyboard so the answers are visible; with none it stays, for another try.
   if (KbSearch.search(sections, query.value).length) query.blur();
