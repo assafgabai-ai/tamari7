@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-plrKNdzG8WiCIw3Vh653mG04lI52AbSDKe8lgy1ajVo='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-BpBIKJgxIpsCgFF0F7cqt6mPc+SSNQjz6duTRW73g34='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
@@ -159,6 +159,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   --muted: #a3a3a3;
   --send-button: #7849d1;
   --on-accent: #f5f5f5;
+  --whatsapp: #0b7a5c;
   --accent-press: #895ce0;
   --accent-text: #c4b5fd;
   --focus: #757575;
@@ -196,6 +197,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     --muted: #5c5c66;
     --send-button: #7849d1;
     --on-accent: #ffffff;
+    --whatsapp: #0b7a5c;
     --accent-press: #6536bd;
     --accent-text: #5b2fb0;
     --focus: #6b6b73;
@@ -279,6 +281,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .tabs button[aria-current] { border-top-color: var(--send-button); color: var(--text); font-weight: 600; }
 .admin details { margin-block-end: 10px; }
 .admin summary { padding-block: 8px; color: var(--muted); font-size: 13px; cursor: pointer; }
+.admin .results summary { padding-block: 0; color: var(--text); font-size: 17px; }
 .admin .row.tap { text-align: right; width: 100%; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .privacy-hint { display: block; margin-block-start: 6px; font-size: 12px; }
 .admin .main:disabled { opacity: .45; cursor: default; }
@@ -386,6 +389,10 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .wrong .failed { color: var(--danger-soft); font-size: 14px; }
 .wrong .failed:empty { display: none; }
 .phone { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: var(--send-button); color: var(--on-accent); font-weight: 700; line-height: 20px; text-decoration: none; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.whatsapp-icon { width: 18px; height: 18px; margin-inline-end: 7px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.phone.whatsapp { background: var(--whatsapp); }
+.phone.whatsapp:active { background: var(--whatsapp); }
+.phone .whatsapp-icon { margin: 0; }
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: var(--accent-press); transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid var(--hairline); line-height: 1.4; }
@@ -656,48 +663,8 @@ function skeleton() {
 }
 </script>
 <script>
-'use strict';
-// The one way to the server: no Google cookies, and text/plain so no preflight is needed.
-const API_URL = "https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec";
-async function call(action, data, token) {
-  const response = await fetch(API_URL, {
-    method: 'POST', credentials: 'omit', cache: 'no-store',
-    headers: { 'content-type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ ...data, action, token })
-  });
-  return response.json(); // Throws when the server did not answer with JSON.
-}
-</script>
-<script>
-'use strict';
-// The server issues the session and checks it whenever the content is requested.
-const SESSION_KEY = 'tamari7-expires';
-const TOKEN_KEY = 'tamari7-token';
-// The resident keeps a local copy; the server is asked only whether it changed.
-const COPY_KEY = 'tamari7-kb';
-const CHECK_MS = 10 * 60 * 1000;
-let checkedAt = 0;
-const $ = selector => document.querySelector(selector);
-const login = $('#login');
-const app = $('#app');
-const query = $('#query');
-const results = $('#results');
-// Long enough for slow typists; the search button skips it.
-const DEBOUNCE_MS = 1500;
-const SUBMIT_MS = 1000;
-// A search with no answer is listed for the editors once it is final: the search key was
-// pressed, or the text rested this long. Half a sentence would only fill the list.
-const REPORT_AFTER_MS = 6000;
-let reportTimer = 0;
-let submitted = false;
-const nav = createNav();
-const header = foldingHeader(app, $('.topbar'));
-let sections = [];
-let pending = 0;
-let closedByResults = false; // The keyboard was closed for the resident, mid-typing perhaps.
-let category = null; // The open category; null shows the categories.
-let onResult = false; // An answer or a search is one level below the topics.
-
+// The answer card as a resident sees it: drawn by the resident page and by the editor's preview.
+const KbCard = (() => {
 function element(tag, props) { return Object.assign(document.createElement(tag), props); }
 
 // The content keeps an ordinary link to Hombi's download page; here it becomes the way
@@ -705,10 +672,18 @@ function element(tag, props) { return Object.assign(document.createElement(tag),
 const HOMBI_DOWNLOAD = /^https:\/\/(www\.)?hombi\.co\/download\.html$/;
 const HOMBI_PACKAGE = 'com.ionicframework.vaadapp212468';
 
+// A link into WhatsApp carries its icon.
+const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i;
+const WHATSAPP_ICON = '<svg class="whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2.3-1.1-1 1c-1.2-.5-2-1.3-2.5-2.5l1-1L10.6 7.5z"/></svg>';
+
 function appLinks(link) {
   const anchor = (textContent, href, className = 'action') => element('a', { className, textContent, href, rel: 'noopener noreferrer' });
   const outside = node => Object.assign(node, { target: '_blank' });
-  if (!HOMBI_DOWNLOAD.test(link.url)) return [outside(anchor(link.label, link.url))];
+  if (!HOMBI_DOWNLOAD.test(link.url)) {
+    const node = outside(anchor(link.label, link.url));
+    if (WHATSAPP_LINK.test(link.url)) node.insertAdjacentHTML('afterbegin', WHATSAPP_ICON);
+    return [node];
+  }
   // Android opens the installed app, or the store when there is none.
   if (/Android/.test(navigator.userAgent)) return [anchor('פתיחת Hombi', `intent://app/#Intent;scheme=hombi;package=${HOMBI_PACKAGE};end`)];
   // An iPad introduces itself as a Mac with a touch screen.
@@ -728,6 +703,21 @@ function bubble(number) {
   return link;
 }
 const withPhones = text => text.split(PHONE).map((part, index) => index % 2 ? bubble(part) : part);
+
+// A WhatsApp link to a number is a contact, shown like a phone; a group invitation stays a button.
+const WHATSAPP_NUMBER = /^https:\/\/wa\.me\/(\d{8,15})\/?$/i;
+function whatsappRow({ label, url }) {
+  const full = url.match(WHATSAPP_NUMBER)[1];
+  const local = full.startsWith('972') ? `0${full.slice(3)}` : '';
+  const shown = local ? local.replace(/^(0(?:[57]\d|\d))(\d{7})$/, '$1-$2') : `+${full}`;
+  const link = element('a', { className: 'phone whatsapp', href: url, target: '_blank', rel: 'noopener noreferrer' });
+  link.setAttribute('aria-label', `ווצאפ אל ${label}: ${shown}`);
+  link.innerHTML = WHATSAPP_ICON;
+  link.append(shown);
+  const row = element('span', { className: 'phone-row' });
+  row.append(element('span', { textContent: label }), link);
+  return row;
+}
 
 // A list of numbers is shown as one column: who answers on one side, the bubble on the other.
 const BULLET = /^[•*-]\s*(.+?)[\s:]+(0\d{1,2}-?\d{3}-?\d{4}|10[01246])\.?$/;
@@ -790,6 +780,69 @@ function contentNodes(text) {
   return nodes;
 }
 
+function card(section, open) {
+  const node = element('details', { className: 'card', open });
+  const text = element('p');
+  const numbers = section.links.filter(link => WHATSAPP_NUMBER.test(link.url));
+  text.append(...contentNodes(section.text), ...numbers.map(whatsappRow));
+  node.append(element('summary', { textContent: section.title }), text);
+  // The first link is the button; the others stay in reach without competing with it.
+  const links = section.links.filter(link => !numbers.includes(link)).flatMap(appLinks);
+  for (const link of links.slice(1)) link.className = 'quiet-link';
+  node.append(...links);
+  return node;
+}
+
+return { card, appLinks };
+})();
+</script>
+<script>
+'use strict';
+// The one way to the server: no Google cookies, and text/plain so no preflight is needed.
+const API_URL = "https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec";
+async function call(action, data, token) {
+  const response = await fetch(API_URL, {
+    method: 'POST', credentials: 'omit', cache: 'no-store',
+    headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...data, action, token })
+  });
+  return response.json(); // Throws when the server did not answer with JSON.
+}
+</script>
+<script>
+'use strict';
+// The server issues the session and checks it whenever the content is requested.
+const SESSION_KEY = 'tamari7-expires';
+const TOKEN_KEY = 'tamari7-token';
+// The resident keeps a local copy; the server is asked only whether it changed.
+const COPY_KEY = 'tamari7-kb';
+const CHECK_MS = 10 * 60 * 1000;
+let checkedAt = 0;
+const $ = selector => document.querySelector(selector);
+const login = $('#login');
+const app = $('#app');
+const query = $('#query');
+const results = $('#results');
+// Long enough for slow typists; the search button skips it.
+const DEBOUNCE_MS = 1500;
+const SUBMIT_MS = 1000;
+// A search with no answer is listed for the editors once it is final: the search key was
+// pressed, or the text rested this long. Half a sentence would only fill the list.
+const REPORT_AFTER_MS = 6000;
+let reportTimer = 0;
+let submitted = false;
+const nav = createNav();
+const header = foldingHeader(app, $('.topbar'));
+let sections = [];
+let pending = 0;
+let closedByResults = false; // The keyboard was closed for the resident, mid-typing perhaps.
+let category = null; // The open category; null shows the categories.
+let onResult = false; // An answer or a search is one level below the topics.
+
+function element(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+const { card, appLinks } = KbCard;
+
 // Where to go when the search did not help. The group's invitation is taken from the
 // content, so it reaches signed-in residents only.
 const WHATSAPP = /^https:\/\/chat\.whatsapp\.com\//;
@@ -812,18 +865,6 @@ function nextSteps(question) {
   quiet.append(...hombi, button('כל הנושאים', () => nav.unwind(0, () => showTopics()), 'quiet-link all-topics'));
   box.append(quiet);
   return box;
-}
-
-function card(section, open) {
-  const node = element('details', { className: 'card', open });
-  const text = element('p');
-  text.append(...contentNodes(section.text));
-  node.append(element('summary', { textContent: section.title }), text);
-  // The first link is the button; the others stay in reach without competing with it.
-  const links = section.links.flatMap(appLinks);
-  for (const link of links.slice(1)) link.className = 'quiet-link';
-  node.append(...links);
-  return node;
 }
 
 // With more answers below it, a long first answer shows only its first lines and fades

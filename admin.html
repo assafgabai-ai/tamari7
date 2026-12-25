@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-j7FSUtBTacNLI2XIAzFffAMaoXnJqL+CEYqR9VtrhEw=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-DdmckNXFtIh/aYQCkQfIVRBUkNlcid0R5q2TIOVx/6s=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-WlFRnrj1jhjdff/fdyIPVGapFmOYTC6AgyjjVA8v1A0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-qHba+W3vE3D0B0x5kwDxGBKNdSQ+1w1M8yHIGVOy1ss='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
@@ -159,6 +159,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   --muted: #a3a3a3;
   --send-button: #7849d1;
   --on-accent: #f5f5f5;
+  --whatsapp: #0b7a5c;
   --accent-press: #895ce0;
   --accent-text: #c4b5fd;
   --focus: #757575;
@@ -196,6 +197,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     --muted: #5c5c66;
     --send-button: #7849d1;
     --on-accent: #ffffff;
+    --whatsapp: #0b7a5c;
     --accent-press: #6536bd;
     --accent-text: #5b2fb0;
     --focus: #6b6b73;
@@ -387,6 +389,10 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .wrong .failed { color: var(--danger-soft); font-size: 14px; }
 .wrong .failed:empty { display: none; }
 .phone { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: var(--send-button); color: var(--on-accent); font-weight: 700; line-height: 20px; text-decoration: none; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.whatsapp-icon { width: 18px; height: 18px; margin-inline-end: 7px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.phone.whatsapp { background: var(--whatsapp); }
+.phone.whatsapp:active { background: var(--whatsapp); }
+.phone .whatsapp-icon { margin: 0; }
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: var(--accent-press); transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid var(--hairline); line-height: 1.4; }
@@ -671,7 +677,19 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     return `${before}${before ? '\n' : ''}[${name}](tel:${phone})`;
   }
 
-  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink, addPhone };
+  // WhatsApp: a phone number opens a chat with it; an invitation or wa.me link is kept as it is.
+  function addWhatsApp(text, label, target) {
+    const value = oneLine(target);
+    if (!oneLine(label) || !value) throw new Error('צריך גם טקסט לכפתור וגם מספר או קישור.');
+    const digits = value.replace(/[ -]/g, '');
+    const local = digits.match(/^0(\d{8,9})$/);
+    const full = local ? `972${local[1]}` : (digits.match(/^\+(\d{8,15})$/) || digits.match(/^(972\d{8,9})$/) || [])[1];
+    if (full) return addLink(text, label, `https://wa.me/${full}`);
+    if (!/^(https:\/\/)?(chat\.whatsapp\.com|wa\.me)\/\S+$/i.test(value)) throw new Error('צריך מספר טלפון, או קישור של ווצאפ.');
+    return addLink(text, label, value);
+  }
+
+  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink, addPhone, addWhatsApp };
   if (typeof module !== 'undefined') module.exports = api; else root.KbEditor = api;
 })(this);
 </script>
@@ -824,10 +842,18 @@ function element(tag, props) { return Object.assign(document.createElement(tag),
 const HOMBI_DOWNLOAD = /^https:\/\/(www\.)?hombi\.co\/download\.html$/;
 const HOMBI_PACKAGE = 'com.ionicframework.vaadapp212468';
 
+// A link into WhatsApp carries its icon.
+const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i;
+const WHATSAPP_ICON = '<svg class="whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2.3-1.1-1 1c-1.2-.5-2-1.3-2.5-2.5l1-1L10.6 7.5z"/></svg>';
+
 function appLinks(link) {
   const anchor = (textContent, href, className = 'action') => element('a', { className, textContent, href, rel: 'noopener noreferrer' });
   const outside = node => Object.assign(node, { target: '_blank' });
-  if (!HOMBI_DOWNLOAD.test(link.url)) return [outside(anchor(link.label, link.url))];
+  if (!HOMBI_DOWNLOAD.test(link.url)) {
+    const node = outside(anchor(link.label, link.url));
+    if (WHATSAPP_LINK.test(link.url)) node.insertAdjacentHTML('afterbegin', WHATSAPP_ICON);
+    return [node];
+  }
   // Android opens the installed app, or the store when there is none.
   if (/Android/.test(navigator.userAgent)) return [anchor('פתיחת Hombi', `intent://app/#Intent;scheme=hombi;package=${HOMBI_PACKAGE};end`)];
   // An iPad introduces itself as a Mac with a touch screen.
@@ -847,6 +873,21 @@ function bubble(number) {
   return link;
 }
 const withPhones = text => text.split(PHONE).map((part, index) => index % 2 ? bubble(part) : part);
+
+// A WhatsApp link to a number is a contact, shown like a phone; a group invitation stays a button.
+const WHATSAPP_NUMBER = /^https:\/\/wa\.me\/(\d{8,15})\/?$/i;
+function whatsappRow({ label, url }) {
+  const full = url.match(WHATSAPP_NUMBER)[1];
+  const local = full.startsWith('972') ? `0${full.slice(3)}` : '';
+  const shown = local ? local.replace(/^(0(?:[57]\d|\d))(\d{7})$/, '$1-$2') : `+${full}`;
+  const link = element('a', { className: 'phone whatsapp', href: url, target: '_blank', rel: 'noopener noreferrer' });
+  link.setAttribute('aria-label', `ווצאפ אל ${label}: ${shown}`);
+  link.innerHTML = WHATSAPP_ICON;
+  link.append(shown);
+  const row = element('span', { className: 'phone-row' });
+  row.append(element('span', { textContent: label }), link);
+  return row;
+}
 
 // A list of numbers is shown as one column: who answers on one side, the bubble on the other.
 const BULLET = /^[•*-]\s*(.+?)[\s:]+(0\d{1,2}-?\d{3}-?\d{4}|10[01246])\.?$/;
@@ -912,10 +953,11 @@ function contentNodes(text) {
 function card(section, open) {
   const node = element('details', { className: 'card', open });
   const text = element('p');
-  text.append(...contentNodes(section.text));
+  const numbers = section.links.filter(link => WHATSAPP_NUMBER.test(link.url));
+  text.append(...contentNodes(section.text), ...numbers.map(whatsappRow));
   node.append(element('summary', { textContent: section.title }), text);
   // The first link is the button; the others stay in reach without competing with it.
-  const links = section.links.flatMap(appLinks);
+  const links = section.links.filter(link => !numbers.includes(link)).flatMap(appLinks);
   for (const link of links.slice(1)) link.className = 'quiet-link';
   node.append(...links);
   return node;
@@ -1192,7 +1234,7 @@ const LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5
 // The content box, with the button that adds a link floating in its middle.
 function contentField(area) {
   const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור או טלפון', onclick: () => linkDialog(area) });
-  tool.dataset.tip = 'הוסף קישור או טלפון';
+  tool.dataset.tip = 'הוסף קישור, טלפון או ווצאפ';
   tool.innerHTML = LINK_ICON;
   return el('div', { className: 'field' }, el('label', { htmlFor: area.id }, el('span', { textContent: 'תוכן' })),
     el('div', { className: 'with-tool' }, area, tool));
@@ -1205,27 +1247,33 @@ function linkDialog(area) {
   const problem = note('', 'bad');
   const labelField = field('טקסט הכפתור', label);
   const addressField = field('קישור', address);
-  // The same window declares a phone number; only the second box changes.
-  let phone = false;
-  const kind = (text, value) => {
-    const input = el('input', { type: 'radio', name: 'kind', checked: phone === value });
+  // The same window declares a phone number or WhatsApp; only the second box changes.
+  const KINDS = {
+    link: { name: 'קישור', label: 'טקסט הכפתור', address: 'קישור', inputMode: 'url', placeholder: 'https://', add: KbEditor.addLink },
+    phone: { name: 'טלפון', label: 'שם', address: 'מספר טלפון', inputMode: 'tel', placeholder: '077-000-0000', add: KbEditor.addPhone },
+    // A group is a link and a person is a number, so the keyboard stays the full one.
+    whatsapp: { name: 'ווצאפ', label: 'שם או טקסט הכפתור', address: 'מספר טלפון או קישור לקבוצה', inputMode: 'url', placeholder: '050-000-0000', add: KbEditor.addWhatsApp }
+  };
+  let chosen = KINDS.link;
+  const kind = option => {
+    const input = el('input', { type: 'radio', name: 'kind', checked: chosen === option });
     input.onchange = () => {
-      phone = value;
-      labelField.querySelector('span').textContent = phone ? 'שם' : 'טקסט הכפתור';
-      addressField.querySelector('span').textContent = phone ? 'מספר טלפון' : 'קישור';
-      address.inputMode = phone ? 'tel' : 'url';
-      address.placeholder = phone ? '077-000-0000' : 'https://';
+      chosen = option;
+      labelField.querySelector('span').textContent = option.label;
+      addressField.querySelector('span').textContent = option.address;
+      address.inputMode = option.inputMode;
+      address.placeholder = option.placeholder;
       problem.textContent = '';
     };
-    return el('label', {}, input, text);
+    return el('label', {}, input, option.name);
   };
-  const form = el('form', { className: 'card dialog', noValidate: true }, el('div', { className: 'kind' }, kind('קישור', false), kind('טלפון', true)),
+  const form = el('form', { className: 'card dialog', noValidate: true }, el('div', { className: 'kind' }, ...Object.values(KINDS).map(kind)),
     labelField, addressField, problem, el('div', { className: 'pair' }, submit('הוספה'), button('ביטול', () => nav.dismiss())));
   const shade = el('div', { className: 'shade' }, form);
   form.onsubmit = event => {
     event.preventDefault();
     let next;
-    try { next = (phone ? KbEditor.addPhone : KbEditor.addLink)(area.value, label.value, address.value); } catch (error) { problem.textContent = error.message; return; }
+    try { next = chosen.add(area.value, label.value, address.value); } catch (error) { problem.textContent = error.message; return; }
     if (next.length > area.maxLength) { problem.textContent = 'אין מקום לקישור, התוכן ארוך מדי.'; return; }
     area.value = next;
     area.oninput();
