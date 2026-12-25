@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-j7FSUtBTacNLI2XIAzFffAMaoXnJqL+CEYqR9VtrhEw=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-+RIWTJV2YTLINSIIf1PLGe22MvUd36nMvST+byPGznU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-j7FSUtBTacNLI2XIAzFffAMaoXnJqL+CEYqR9VtrhEw=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-DdmckNXFtIh/aYQCkQfIVRBUkNlcid0R5q2TIOVx/6s=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-WlFRnrj1jhjdff/fdyIPVGapFmOYTC6AgyjjVA8v1A0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
@@ -72,15 +72,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.primary, .send {
-  border: 0;
-  background: var(--press);
-  color: var(--on-accent);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 400;
-}
-.primary:disabled, .send:disabled { color: var(--on-accent-dim); opacity: 1; cursor: default; }
 .error { min-height: 20px; margin: 8px 0 0; color: var(--danger); font-size: 12px; }
 .logout {
   flex: none;
@@ -101,7 +92,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .composer {
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 4px 8px;
   margin: 8px 0 0;
@@ -135,22 +126,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .composer textarea::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); opacity: 1; }
 .composer textarea:disabled { color: var(--field-text); -webkit-text-fill-color: var(--field-text); opacity: 1; }
 .composer:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.send {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--send-button);
-  transition: background-color 120ms ease, transform 120ms ease;
-}
-.send svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.send:hover:not(:disabled) { background: var(--accent-press); }
-.send:active:not(:disabled) { transform: scale(.94); }
-.send:disabled { background: var(--accent-disabled); }
-.send:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -163,7 +138,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   border: 0;
 }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .send { transition: none; } }
 @media (max-width: 520px) {
   .shell { padding-inline: max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-left)); }
   .topbar { min-height: 52px; }
@@ -185,9 +159,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   --muted: #a3a3a3;
   --send-button: #7849d1;
   --on-accent: #f5f5f5;
-  --on-accent-dim: #d4d4d4;
   --accent-press: #895ce0;
-  --accent-disabled: #563a85;
   --accent-text: #c4b5fd;
   --focus: #757575;
   --press: #454545;
@@ -224,9 +196,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     --muted: #5c5c66;
     --send-button: #7849d1;
     --on-accent: #ffffff;
-    --on-accent-dim: #ffffff;
     --accent-press: #6536bd;
-    --accent-disabled: #a78bdc;
     --accent-text: #5b2fb0;
     --focus: #6b6b73;
     --press: #dcdce1;
@@ -309,6 +279,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .tabs button[aria-current] { border-top-color: var(--send-button); color: var(--text); font-weight: 600; }
 .admin details { margin-block-end: 10px; }
 .admin summary { padding-block: 8px; color: var(--muted); font-size: 13px; cursor: pointer; }
+.admin .results summary { padding-block: 0; color: var(--text); font-size: 17px; }
 .admin .row.tap { text-align: right; width: 100%; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .privacy-hint { display: block; margin-block-start: 6px; font-size: 12px; }
 .admin .main:disabled { opacity: .45; cursor: default; }
@@ -365,7 +336,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 
 /* Every press answers at once, in the same purple as a row in the list. */
 .logout:active, .menu:active, .topics button:active, .tabs button:active, .admin .wide:active:not(:disabled), .admin .small:active { background: var(--send-button); color: var(--on-accent); }
-.admin .main:active:not(:disabled), .login-form .enter:active:not(:disabled), .fab:active, .action:active, .send:active:not(:disabled) { background: var(--accent-press); transform: scale(.97); }
+.admin .main:active:not(:disabled), .login-form .enter:active:not(:disabled), .fab:active, .action:active { background: var(--accent-press); transform: scale(.97); }
 .icon-button:active, .reveal .eye:active, .admin .marks span:active { border-radius: 999px; background: var(--press); color: var(--text); }
 .link-tool:active { background: var(--send-button); color: var(--on-accent); }
 .feedback:active, .admin summary:active, .results summary:active { color: var(--accent-text); }
@@ -398,7 +369,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .wrong button:active { background: var(--send-button); color: var(--on-accent); }
 
 /* The X that empties the search; its place is kept so the text does not jump. */
-.composer:has(.clear) { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+.composer:has(.clear) { grid-template-columns: 40px minmax(0, 1fr); }
 .clear { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 .clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .clear:disabled { visibility: hidden; }
@@ -844,6 +815,116 @@ function skeleton() {
 }
 </script>
 <script>
+// The answer card as a resident sees it: drawn by the resident page and by the editor's preview.
+const KbCard = (() => {
+function element(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+// The content keeps an ordinary link to Hombi's download page; here it becomes the way
+// into the app that suits this device. None of these links reaches a screen inside it.
+const HOMBI_DOWNLOAD = /^https:\/\/(www\.)?hombi\.co\/download\.html$/;
+const HOMBI_PACKAGE = 'com.ionicframework.vaadapp212468';
+
+function appLinks(link) {
+  const anchor = (textContent, href, className = 'action') => element('a', { className, textContent, href, rel: 'noopener noreferrer' });
+  const outside = node => Object.assign(node, { target: '_blank' });
+  if (!HOMBI_DOWNLOAD.test(link.url)) return [outside(anchor(link.label, link.url))];
+  // Android opens the installed app, or the store when there is none.
+  if (/Android/.test(navigator.userAgent)) return [anchor('פתיחת Hombi', `intent://app/#Intent;scheme=hombi;package=${HOMBI_PACKAGE};end`)];
+  // An iPad introduces itself as a Mac with a touch screen.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    return [anchor('פתיחת Hombi', 'hombi://app/'), outside(anchor('עוד לא מותקנת? להתקנה', link.url, 'install'))];
+  }
+  return [outside(anchor('פתיחת Hombi בדפדפן', 'https://www.hombi.co/site/index.html#/main'))];
+}
+
+// Full numbers, and the emergency lines, become a tap to call. Sums of money do not.
+const PHONE = /(?<![\d/.]|\d-)(0\d{1,2}-?\d{3}-?\d{4}|10[01246])(?![\d/-]|\.\d| ?₪)/g;
+const PHONE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+function bubble(number) {
+  const link = element('a', { className: 'phone', href: `tel:${number.replace(/-/g, '')}` });
+  link.innerHTML = PHONE_ICON;
+  link.append(number);
+  return link;
+}
+const withPhones = text => text.split(PHONE).map((part, index) => index % 2 ? bubble(part) : part);
+
+// A list of numbers is shown as one column: who answers on one side, the bubble on the other.
+const BULLET = /^[•*-]\s*(.+?)[\s:]+(0\d{1,2}-?\d{3}-?\d{4}|10[01246])\.?$/;
+const SHORT_CODES = /^([^:\d]+):\s*((?:[^,:\d]+ \d{4}(?:,\s*|\.?$)){2,})$/;
+const phoneRow = (name, number) => {
+  const row = element('span', { className: 'phone-row' });
+  row.append(element('span', { textContent: name }), bubble(number));
+  return row;
+};
+// "When to call: who answers" keeps only who answers: when to call is a matter of opinion.
+// The words stay in the content, so a search for them still finds the card.
+const answering = label => label.split(':').map(part => part.trim()).filter(Boolean).pop();
+
+function rowsOf(line) {
+  const bullet = line.match(BULLET);
+  if (bullet) return [phoneRow(answering(bullet[1]), bullet[2])];
+  const codes = line.match(SHORT_CODES);
+  return codes && [element('span', { className: 'phone-group', textContent: codes[1].trim() }),
+    ...[...codes[2].matchAll(/([^,\d]+) (\d{4})/g)].map(([, name, number]) => phoneRow(name.trim(), number))];
+}
+
+// Phones the editor declared, as [name](tel:number). A line that is only that becomes a row.
+const TEL = /\[([^\]\n]+)\]\(tel:(\*?[\d-]+)\)/g;
+const TEL_LINE = /^(?:[•*-]\s*)?\[([^\]\n]+)\]\(tel:(\*?[\d-]+)\)\.?$/;
+
+function declaredNodes(text) {
+  const nodes = [];
+  let plain = [];
+  const flush = () => {
+    const parts = plain.join('\n').split(TEL); // text, name, number, text...
+    for (let i = 0; plain.length && i < parts.length; i += 3) {
+      nodes.push(parts[i]);
+      if (i + 2 < parts.length) nodes.push(parts[i + 1] === parts[i + 2] ? '' : `${parts[i + 1]} `, bubble(parts[i + 2]));
+    }
+    plain = [];
+  };
+  for (const line of text.split('\n')) {
+    const row = line.trim().match(TEL_LINE);
+    if (!row) { plain.push(line); continue; }
+    flush();
+    nodes.push(phoneRow(row[1], row[2]));
+  }
+  flush();
+  return nodes;
+}
+
+// Until the content declares its phones, a section without any is still guessed from its text.
+function contentNodes(text) {
+  if (text.includes('](tel:')) return declaredNodes(text);
+  const nodes = [];
+  let plain = [];
+  const flush = () => { if (plain.length) nodes.push(...withPhones(plain.join('\n'))); plain = []; };
+  for (const line of text.split('\n')) {
+    const rows = rowsOf(line.trim());
+    if (!rows) { plain.push(line); continue; }
+    flush();
+    nodes.push(...rows);
+  }
+  flush();
+  return nodes;
+}
+
+function card(section, open) {
+  const node = element('details', { className: 'card', open });
+  const text = element('p');
+  text.append(...contentNodes(section.text));
+  node.append(element('summary', { textContent: section.title }), text);
+  // The first link is the button; the others stay in reach without competing with it.
+  const links = section.links.flatMap(appLinks);
+  for (const link of links.slice(1)) link.className = 'quiet-link';
+  node.append(...links);
+  return node;
+}
+
+return { card, appLinks };
+})();
+</script>
+<script>
 'use strict';
 // The one way to the server: no Google cookies, and text/plain so no preflight is needed.
 const API_URL = "https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec";
@@ -1188,9 +1269,11 @@ function openForm(data, section) {
   nav.push(render);
 }
 
-function card(section) {
-  return el('div', { className: 'card preview new' }, el('strong', { textContent: section.title }),
-    el('p', { textContent: section.text.replace(/\[([^\]\n]+)\]\(tel:(\*?[\d-]+)\)/g, '$1 📞 $2') }), ...section.links.map(link => el('span', { className: 'action', textContent: link.label })));
+// Drawn by the same code and styles as the resident's answer. Its links are not followed from here.
+function residentView(section) {
+  const box = el('div', { className: 'results' }, KbCard.card(section, true));
+  box.addEventListener('click', event => { if (event.target.closest('a')) event.preventDefault(); });
+  return box;
 }
 
 // The change itself, line by line as in the history; the resident's view is one tap away.
@@ -1218,7 +1301,7 @@ function preview(change, kb, next) {
   show(heading(headline),
     note(KbEditor.titleOf(after || before)),
     changes.childElementCount ? changes : note('אין שינוי בנושא.'),
-    shown && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), card(shown)),
+    shown && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), residentView(shown)),
     confirm,
     button('חזרה לתיקון', () => nav.back()));
 }
