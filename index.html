@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-7ceCMioGBLbm3e2XU0U5ro74YMVx8YfjIxGAQDCBTZQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-GJzfm7ecluRuigptwTP6bNH4eaFHrKH+XBm3Z7YTNMU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>מידע ונהלים בבניין</title>
@@ -876,7 +876,7 @@ function wait(ms) {
   $('#topics').hidden = true;
   if (!results.hasAttribute('aria-busy')) {
     results.setAttribute('aria-busy', 'true');
-    results.replaceChildren(element('p', { className: 'searching', textContent: 'מחפש…' }), skeleton(), skeleton());
+    results.replaceChildren(element('p', { className: 'searching', textContent: 'רגע, מחפשת… 🔎' }), skeleton(), skeleton());
   }
   pending = setTimeout(render, ms);
 }
@@ -993,11 +993,11 @@ function render() {
   if (!found.length && asked) {
     const sentNote = element('small', { className: 'privacy-hint centered' });
     results.append(
-      element('p', { className: 'not-found', textContent: 'לא מצאנו תשובה' }),
+      element('p', { className: 'not-found', textContent: 'לא מצאתי את מה שחיפשת 🫤' }),
       nextSteps(query.value.trim()),
       sentNote);
-    reportMissed(query.value.trim()).then(sent => {
-      if (sent) sentNote.textContent = 'העברנו את השאלה לצוות כדי לבדוק מה לא עבד. לא שלחנו פרטים מזהים 🙏🏽';
+    reportOnce('none', { text: query.value.trim() }).then(sent => {
+      if (sent) sentNote.textContent = 'העברתי את השאלה לצוות כדי לבדוק מה לא עבד. לא שלחתי פרטים מזהים 🙏🏽';
     });
   }
 }
@@ -1006,11 +1006,11 @@ function render() {
 async function sendReport(detail) {
   try {
     const answer = await call('missed-add', detail, localStorage.getItem(TOKEN_KEY));
-    if (answer.denied) showLogin('צריך להיכנס שוב עם קוד הכניסה.');
+    if (answer.denied) showLogin('צריך להיכנס שוב עם קוד הכניסה 🔑');
     return Boolean(answer.ok);
   } catch { return false; }
 }
-const THANKS = 'תודה, זה נשלח לתיקון.';
+const THANKS = 'תודה! העברתי לתיקון 🙏🏽';
 
 // One tap says the answers are wrong; a second, optional one opens the right topic.
 function wrongAnswer(text, found) {
@@ -1019,19 +1019,19 @@ function wrongAnswer(text, found) {
   const failed = note('', 'failed');
   const pick = async section => {
     if (!alive()) return;
-    const status = note('שולח…');
+    const status = note('רגע, שולחת… 📨');
     results.replaceChildren(card(section, true), status);
     app.scrollTop = 0;
-    const sent = await sendReport({ text, wanted: section.title });
-    status.textContent = sent ? THANKS : 'הבחירה לא נשלחה, אין חיבור.';
+    const sent = await sendReport({ text, key: reportKey(text), wanted: section.title });
+    status.textContent = sent ? THANKS : 'לא הצלחתי לשלוח את הבחירה, אין חיבור 📡';
   };
   const report = button('לא זה מה שחיפשתי', async () => {
     if (!alive()) return;
     report.disabled = true;
     failed.textContent = '';
-    const sent = await sendReport({ text, shown: found.slice(0, 3).map(section => section.title) });
+    const sent = await reportOnce('wrong', { text, shown: found.slice(0, 3).map(section => section.title) });
     report.disabled = false;
-    if (!sent) { failed.textContent = 'לא נשלח, אין חיבור. אפשר ללחוץ שוב.'; return; }
+    if (!sent) { failed.textContent = 'לא הצלחתי לשלוח, אין חיבור 📡 אפשר ללחוץ שוב.'; return; }
     // Topics not shown yet, from the categories that answered. The wrong answers leave.
     const near = new Set(found.map(categoryOf));
     const others = sections.filter(section => !found.includes(section) && near.has(categoryOf(section))).slice(0, 3);
@@ -1045,14 +1045,43 @@ function wrongAnswer(text, found) {
   return box;
 }
 
-// The text of a search that found nothing is sent on its own, once per visit.
-// A failed send is forgotten, so the next time it is tried again.
-const reported = new Map();
-function reportMissed(text) {
-  if (!reported.has(text)) {
-    reported.set(text, sendReport({ text }).then(sent => { if (!sent) reported.delete(text); return sent; }));
+// The same words in any order are one question: this phone sends it once, and the
+// server counts it on one line. The memory empties after 30 days and when the content changes.
+const REPORTED_KEY = 'tamari7-reported';
+const REPORT_AGAIN_MS = 30 * 24 * 60 * 60 * 1000;
+const sending = new Map();
+
+function reportKey(text) {
+  const terms = KbSearch.terms(text);
+  return [...new Set(terms.length ? terms : KbSearch.words(text))].sort().join(' ');
+}
+
+function reportedBefore() {
+  const version = savedCopy()?.version;
+  let memory = null;
+  try { memory = JSON.parse(localStorage.getItem(REPORTED_KEY)); } catch { /* Start over. */ }
+  if (!memory || memory.version !== version) return { version, keys: {} };
+  for (const [key, at] of Object.entries(memory.keys)) if (Date.now() - at >= REPORT_AGAIN_MS) delete memory.keys[key];
+  return memory;
+}
+
+// Remembered only once the server confirmed, so a failed send is tried again.
+function reportOnce(kind, detail) {
+  const key = reportKey(detail.text);
+  const mark = `${kind}:${key}`;
+  if (reportedBefore().keys[mark]) return Promise.resolve(true);
+  if (!sending.has(mark)) {
+    sending.set(mark, sendReport({ ...detail, key }).then(sent => {
+      sending.delete(mark);
+      if (sent) {
+        const memory = reportedBefore();
+        memory.keys[mark] = Date.now();
+        localStorage.setItem(REPORTED_KEY, JSON.stringify(memory));
+      }
+      return sent;
+    }));
   }
-  return reported.get(text);
+  return sending.get(mark);
 }
 
 function savedCopy() {
@@ -1076,7 +1105,7 @@ async function check(force) {
     // Signed out, or signed in again, while the answer was on its way.
     if (app.hidden || token !== localStorage.getItem(TOKEN_KEY)) return;
     // The residents' code changed, or the server no longer accepts this session.
-    if (answer.denied) return showLogin('צריך להיכנס שוב עם קוד הכניסה.');
+    if (answer.denied) return showLogin('צריך להיכנס שוב עם קוד הכניסה 🔑');
     if (!answer.ok) throw new Error();
     if (answer.kb === undefined) return;
     localStorage.setItem(COPY_KEY, JSON.stringify({ version: answer.version, kb: answer.kb }));
@@ -1084,7 +1113,7 @@ async function check(force) {
   } catch {
     // No network: keep working with the copy.
     if (!sections.length) $('#topics').replaceChildren();
-    if (!sections.length) results.replaceChildren(element('p', { className: 'empty', textContent: 'לא הצלחנו לטעון. כדאי לרענן ולנסות שוב.' }));
+    if (!sections.length) results.replaceChildren(element('p', { className: 'empty', textContent: 'לא הצלחתי לטעון 😕 כדאי לרענן ולנסות שוב.' }));
   }
 }
 
@@ -1122,14 +1151,14 @@ $('#access-form').addEventListener('submit', async event => {
   const enter = $('#access-form [type=submit]');
   if (enter.disabled) return;
   enter.disabled = true;
-  $('#login-error').textContent = 'בודק…';
+  $('#login-error').textContent = 'רגע, בודקת… 🔑';
   try {
     const answer = await call('login', { kind: 'resident', code: $('#access-code').value });
     if (!answer.ok) { $('#login-error').textContent = answer.error; return; }
     localStorage.setItem(TOKEN_KEY, answer.token);
     localStorage.setItem(SESSION_KEY, String(answer.expires));
   } catch {
-    $('#login-error').textContent = 'אין חיבור. כדאי לנסות שוב.';
+    $('#login-error').textContent = 'אין חיבור 📡 כדאי לנסות שוב.';
     return;
   } finally {
     enter.disabled = false;

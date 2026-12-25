@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-L+D5Vz3xZVbGQfNmzzuI3purHYhzCalAOBW+MbJSyF4='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-M5xPQ1d2NaFIBekZmXWzUEnkityxc6dkPSfHxiRFLdM=' 'sha256-Co+2eXLU7EWYF7swXXYmmo9S72Lduq10ukl6vfTQPjE=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-2hTOlN05xn+TUuwmN1sqayZrWICavc/RubQn9weVqGw='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>ניהול תוכן | תמריבוט</title>
@@ -1018,7 +1018,7 @@ function tabs(active) {
 }
 
 async function api(action, data) {
-  const answer = await call(action, data, token).catch(() => { throw new Error('אין חיבור. כדאי לנסות שוב.'); });
+  const answer = await call(action, data, token).catch(() => { throw new Error('אין חיבור 📡 כדאי לנסות שוב.'); });
   if (answer.ok) return answer;
   if (answer.denied) expel(answer.error);
   throw new Error(answer.error, { cause: answer });
@@ -1073,7 +1073,7 @@ function login(message) {
     event.preventDefault();
     if (enter.disabled) return;
     enter.disabled = true;
-    enter.textContent = 'בודק…';
+    enter.textContent = 'רגע, בודקת… 🔑';
     try {
       token = (await api('login', { kind: 'admin', code: code.value })).token;
       me = await api('me');
@@ -1086,7 +1086,7 @@ function login(message) {
 }
 
 // Loads what a screen needs. A failure is said on screen, never left blank.
-async function fetched(again, job, waiting = note('טוען…')) {
+async function fetched(again, job, waiting = note('רגע, טוענת…')) {
   const ticket = screen;
   waiting.classList.add('loading');
   view.append(waiting);
@@ -1096,7 +1096,7 @@ async function fetched(again, job, waiting = note('טוען…')) {
     return ticket === screen ? data : null;
   } catch {
     view.querySelector('.loading')?.remove();
-    if (ticket === screen && token) view.append(note('לא הצלחנו לטעון. כדאי לבדוק את החיבור ולנסות שוב.', 'bad'), button('לנסות שוב', again, 'wide main'));
+    if (ticket === screen && token) view.append(note('לא הצלחתי לטעון 😕 כדאי לבדוק את החיבור ולנסות שוב.', 'bad'), button('לנסות שוב', again, 'wide main'));
     return null;
   }
 }
@@ -1266,7 +1266,7 @@ function preview(change, kb, next) {
     confirm.disabled = true;
     try {
       if (!await publish(change)) { confirm.disabled = false; return; }
-      flash = 'פורסם ✓ הדיירים יראו את זה תוך כ-10 דקות.';
+      flash = 'פרסמתי 🎉 הדיירים יראו את זה תוך כ-10 דקות.';
       nav.unwind(0, home);
     } catch (error) {
       confirm.disabled = false;
@@ -1291,7 +1291,7 @@ async function missedScreen(message) {
   if (!list) return;
   show(heading('חיפושים לתיקון'), typeof message === 'string' && note(message, 'good'),
     note('נשמרים טקסט החיפוש והתשובות שהוצגו, בלי שם, עד 30 יום. לחיצה על חיפוש מחברת אותו לנושא.'),
-    !list.length && note('אין כרגע.'),
+    !list.length && note('אין לי כרגע מה לתקן 🎉'),
     ...list.map(item => tapRow(item.text, missedDetail(item), guard(() => nav.push(() => assignScreen(item))))),
     button('חזרה', () => nav.back()));
   tabs(home);
@@ -1322,12 +1322,12 @@ async function assignScreen(item) {
     try {
       if (!await publish(change)) return;
       await api('missed-delete', { text: item.text });
-      done('נוסף ופורסם.');
+      done('הוספתי ופרסמתי ✓');
     } catch (error) { problem.textContent = error.message; }
   };
   show(heading('חיבור לנושא קיים'), note(`דייר חיפש: ${item.text}`), note(missedDetail(item)), form,
     button('להתעלם מהשאלה', async () => {
-      try { await api('missed-delete', { text: item.text }); done('נמחק.'); }
+      try { await api('missed-delete', { text: item.text }); done('מחקתי ✓'); }
       catch (error) { problem.textContent = error.message; }
     }),
     button('חזרה', () => nav.back()));
@@ -1372,7 +1372,7 @@ async function changeScreen(id) {
   const undo = button('ביטול השינוי', async () => {
     const warning = item.changedSince ? 'הנושא שונה שוב מאז, והשינויים המאוחרים בו יימחקו. ' : '';
     if (!window.confirm(`${warning}להחזיר רק את הנושא הזה למצב שלפני השינוי?`)) return;
-    try { await api('revert', { id, baseVersion: data.version }); flash = 'השינוי בוטל.'; nav.unwind(0, home); }
+    try { await api('revert', { id, baseVersion: data.version }); flash = 'ביטלתי את השינוי ↩️'; nav.unwind(0, home); }
     catch (error) { problem.textContent = error.message; }
   }, 'wide main');
   show(heading(changeName(item)), note(when(item)),
@@ -1401,7 +1401,7 @@ async function copyText(text) {
 function copyRow(code, ...extra) {
   const failed = note('', 'bad');
   const copy = button('', async () => {
-    if (!await copyText(code)) { failed.textContent = 'ההעתקה נכשלה. אפשר לסמן ולהעתיק ידנית.'; return; }
+    if (!await copyText(code)) { failed.textContent = 'לא הצלחתי להעתיק. אפשר לסמן ולהעתיק ידנית.'; return; }
     failed.textContent = '';
     copy.innerHTML = DONE_ICON;
     copy.ariaLabel = 'הועתק';
@@ -1471,7 +1471,7 @@ async function residentCodeScreen(message) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (!window.confirm('כל הדיירים ינותקו ויצטרכו להיכנס עם הקוד החדש. להמשיך?')) return;
-    try { await api('resident-code-set', { code: code.value }); residentCodeScreen('הקוד עודכן. הדיירים ינותקו בבדיקה הבאה.'); }
+    try { await api('resident-code-set', { code: code.value }); residentCodeScreen('עדכנתי את הקוד 🔑 הדיירים ינותקו בבדיקה הבאה.'); }
     catch (error) { problem.textContent = error.message; }
   };
   show(heading('כניסת דיירים'), note('קוד אחד לכל הדיירים, לקריאה בלבד.'),
@@ -1504,7 +1504,7 @@ async function backupScreen(message) {
     if (!window.confirm('כל התוכן הקיים יוחלף, וההיסטוריה תימחק. להמשיך?')) return;
     replace.disabled = true;
     try {
-      if (await confirmed('import', { kb: text.value, baseVersion: data.version })) return backupScreen('התוכן הוחלף.');
+      if (await confirmed('import', { kb: text.value, baseVersion: data.version })) return backupScreen('החלפתי את התוכן ✓');
     } catch (error) { problem.textContent = error.message; }
     replace.disabled = false;
   };
