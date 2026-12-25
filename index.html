@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-qJK5+LuJzsIu8V2LYIeRCq5tw5oAH6Wr5lB5QDqnzMg='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-qqM2wojuXqiBf4WfAtIpfMbQHM410cMJcFGGIOWH+A8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
@@ -1170,7 +1170,8 @@ $('#search-form').addEventListener('submit', event => {
   if (!searchable() || !alive()) return;
   openView();
   closedByResults = false;
-  query.blur(); // Close the phone keyboard so the answers are visible.
+  // Close the phone keyboard so the answers are visible; with none it stays, for another try.
+  if (KbSearch.search(sections, query.value).length) query.blur();
   wait(SUBMIT_MS);
 });
 if (Number(localStorage.getItem(SESSION_KEY)) > Date.now() && localStorage.getItem(TOKEN_KEY)) showApp(); else showLogin();
