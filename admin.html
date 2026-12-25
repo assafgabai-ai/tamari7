@@ -521,6 +521,22 @@ footer span { color: var(--text); }
 
 /* Under the button that opens an app, for whoever has not installed it. */
 .install { display: block; margin-block-start: 6px; color: var(--muted); font-size: 13px; text-align: center; }
+
+/* Where to go when the search did not help. */
+.not-found { margin: 8px 0 0; text-align: center; font-weight: 700; }
+.centered { text-align: center; }
+.next { flex: 0 0 100%; display: flex; flex-direction: column; gap: 8px; margin-block-start: 8px; text-align: center; }
+.next small { color: var(--muted); font-size: 12px; }
+.next .action { margin: 0; }
+.wrong .failed { color: #ffb4a9; font-size: 14px; }
+.wrong .failed:empty { display: none; }
+.phone { color: inherit; font-weight: 700; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* Secondary actions: text only, still a comfortable target. */
+.quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
+.quiet-link, .wrong .quiet-link, .wrong .report { display: inline-block; min-height: 40px; padding: 10px 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.card .quiet-link { display: block; margin: 4px auto 0; text-align: center; }
+.wrong .report { flex: 0 0 auto; }
 </style>
 </head>
 <body>

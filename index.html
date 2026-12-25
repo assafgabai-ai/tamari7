@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-r+hpr69o1Iv/81OiMwmGTHAz4kNe/96GRH+wHBsEio0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IaY/XnU+YJPUw0nv5hUsE8VbDLAm1Chh4gnctLosEFw=' 'sha256-OTGt/zgkStbiSq3+ecyxA1YQ10U92t0f2TW1o6OCh+k=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-MgpZO9OfgHr1D+Mp2S2tTDKjT+VyL0wWUIzhbhE8Jdc='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0a0a0a">
   <title>מידע ונהלים בבניין</title>
@@ -521,6 +521,22 @@ footer span { color: var(--text); }
 
 /* Under the button that opens an app, for whoever has not installed it. */
 .install { display: block; margin-block-start: 6px; color: var(--muted); font-size: 13px; text-align: center; }
+
+/* Where to go when the search did not help. */
+.not-found { margin: 8px 0 0; text-align: center; font-weight: 700; }
+.centered { text-align: center; }
+.next { flex: 0 0 100%; display: flex; flex-direction: column; gap: 8px; margin-block-start: 8px; text-align: center; }
+.next small { color: var(--muted); font-size: 12px; }
+.next .action { margin: 0; }
+.wrong .failed { color: #ffb4a9; font-size: 14px; }
+.wrong .failed:empty { display: none; }
+.phone { color: inherit; font-weight: 700; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* Secondary actions: text only, still a comfortable target. */
+.quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
+.quiet-link, .wrong .quiet-link, .wrong .report { display: inline-block; min-height: 40px; padding: 10px 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.card .quiet-link { display: block; margin: 4px auto 0; text-align: center; }
+.wrong .report { flex: 0 0 auto; }
 </style>
 </head>
 <body>
@@ -812,10 +828,45 @@ function appLinks(link) {
   return [outside(anchor('פתיחת Hombi בדפדפן', 'https://www.hombi.co/site/index.html#/main'))];
 }
 
+// Full numbers, and the emergency lines, become a tap to call. Sums of money do not.
+const PHONE = /(?<![\d/.]|\d-)(0\d{1,2}-?\d{3}-?\d{4}|10[01246])(?![\d/-]|\.\d| ?₪)/g;
+const withPhones = text => text.split(PHONE).map((part, index) => index % 2
+  ? element('a', { className: 'phone', textContent: part, href: `tel:${part.replace(/-/g, '')}` })
+  : part);
+
+// Where to go when the search did not help. The group's invitation is taken from the
+// content, so it reaches signed-in residents only.
+const WHATSAPP = /^https:\/\/chat\.whatsapp\.com\//;
+
+function nextSteps(question) {
+  // One prominent action: the group when the content has it, otherwise Hombi.
+  const box = element('div', { className: 'next' });
+  const quiet = element('div', { className: 'quiet' });
+  const group = sections.flatMap(section => section.links).find(link => WHATSAPP.test(link.url));
+  if (group) {
+    const ask = element('a', { className: 'action', textContent: 'לשאול בקבוצת הדיירים', href: group.url, target: '_blank', rel: 'noopener noreferrer' });
+    // The group cannot be opened with a text already typed, so it waits in the clipboard.
+    ask.addEventListener('click', () => { navigator.clipboard?.writeText(question).catch(() => {}); });
+    box.append(ask);
+  }
+  const hombi = appLinks({ url: 'https://www.hombi.co/download.html' });
+  hombi[0].textContent = `תקלה? ${hombi[0].textContent}`;
+  if (!group) box.append(hombi.shift());
+  for (const link of hombi) link.className = 'quiet-link';
+  quiet.append(...hombi, button('כל הנושאים', () => nav.unwind(0, () => showTopics()), 'quiet-link all-topics'));
+  box.append(quiet);
+  return box;
+}
+
 function card(section, open) {
   const node = element('details', { className: 'card', open });
-  node.append(element('summary', { textContent: section.title }), element('p', { textContent: section.text }));
-  for (const link of section.links) node.append(...appLinks(link));
+  const text = element('p');
+  text.append(...withPhones(section.text));
+  node.append(element('summary', { textContent: section.title }), text);
+  // The first link is the button; the others stay in reach without competing with it.
+  const links = section.links.flatMap(appLinks);
+  for (const link of links.slice(1)) link.className = 'quiet-link';
+  node.append(...links);
   return node;
 }
 
@@ -937,30 +988,56 @@ function render() {
   const found = KbSearch.search(sections, query.value);
   results.replaceChildren(...found.map((section, index) => card(section, index === 0)));
   if (found.length) results.append(wrongAnswer(query.value.trim(), found));
-  $('#topics').hidden = found.length > 0; // Leave the screen to the answers while searching.
-  if (!found.length && KbSearch.words(query.value).length) {
-    results.append(element('p', { className: 'empty', textContent: 'עוד אין לנו תשובה על זה. אפשר לנסות מילה אחרת, לבחור נושא או לפנות לוועד.' }));
-    results.lastChild.append(element('small', { className: 'privacy-hint', textContent: 'החיפוש נשמר בלי שם, כדי שנוסיף את המידע החסר.' }));
+  const asked = KbSearch.words(query.value).length > 0;
+  $('#topics').hidden = found.length > 0 || asked; // Leave the screen to the answers while searching.
+  if (!found.length && asked) {
+    results.append(
+      element('p', { className: 'not-found', textContent: 'לא מצאנו תשובה' }),
+      nextSteps(query.value.trim()),
+      element('small', { className: 'privacy-hint centered', textContent: 'נשמר בלי שם, לא להקליד קודים.' }));
   }
 }
 
-// One tap says the answers are wrong; a second, optional one names the right topic.
+// Thanks are said only for what the server confirmed it received.
+async function sendReport(detail) {
+  try {
+    const answer = await call('missed-add', detail, localStorage.getItem(TOKEN_KEY));
+    if (answer.denied) showLogin('צריך להיכנס שוב עם קוד הכניסה.');
+    return Boolean(answer.ok);
+  } catch { return false; }
+}
+const THANKS = 'תודה, זה נשלח לתיקון.';
+
+// One tap says the answers are wrong; a second, optional one opens the right topic.
 function wrongAnswer(text, found) {
   const box = element('div', { className: 'wrong' });
-  const send = detail => call('missed-add', { text, ...detail }, localStorage.getItem(TOKEN_KEY)).catch(() => {});
-  const thanks = () => element('p', { className: 'empty', textContent: 'תודה, זה נשלח לתיקון.' });
-  const report = button('לא זה מה שחיפשתי', () => {
+  const note = (textContent, className = 'empty') => element('p', { className, textContent });
+  const failed = note('', 'failed');
+  const pick = async section => {
     if (!alive()) return;
-    send({ shown: found.slice(0, 3).map(section => section.title) });
-    // Other topics from the categories that answered.
+    const status = note('שולח…');
+    results.replaceChildren(card(section, true), status);
+    app.scrollTop = 0;
+    const sent = await sendReport({ text, wanted: section.title });
+    status.textContent = sent ? THANKS : 'הבחירה לא נשלחה, אין חיבור.';
+  };
+  const report = button('לא זה מה שחיפשתי', async () => {
+    if (!alive()) return;
+    report.disabled = true;
+    failed.textContent = '';
+    const sent = await sendReport({ text, shown: found.slice(0, 3).map(section => section.title) });
+    report.disabled = false;
+    if (!sent) { failed.textContent = 'לא נשלח, אין חיבור. אפשר ללחוץ שוב.'; return; }
+    // Topics not shown yet, from the categories that answered. The wrong answers leave.
     const near = new Set(found.map(categoryOf));
-    const others = sections.filter(section => section.title !== found[0].title && near.has(categoryOf(section))).slice(0, 5);
-    if (!others.length) return box.replaceChildren(thanks());
-    const pick = wanted => { if (wanted) send({ wanted }); box.replaceChildren(thanks()); };
-    box.replaceChildren(thanks(), element('small', { textContent: 'מה חיפשת? (לא חובה)' }),
-      ...others.map(section => button(section.title, () => { pick(section.title); }, 'choice')), button('אין כאן', () => pick(''), 'choice'));
+    const others = sections.filter(section => !found.includes(section) && near.has(categoryOf(section))).slice(0, 3);
+    const none = () => box.replaceChildren(note(THANKS), nextSteps(text));
+    results.replaceChildren(box);
+    if (!others.length) return none();
+    box.replaceChildren(note(THANKS), element('small', { textContent: 'מה חיפשת? (לא חובה)' }),
+      ...others.map(section => button(section.title, () => pick(section), 'choice')), button('אין כאן', none, 'choice'));
   }, 'report');
-  box.append(report, element('small', { textContent: 'נשלח בלי שם.' }));
+  box.append(report, failed);
   return box;
 }
 
