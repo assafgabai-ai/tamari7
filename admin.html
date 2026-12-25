@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-qHba+W3vE3D0B0x5kwDxGBKNdSQ+1w1M8yHIGVOy1ss='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-o8HPihVE8aMF34bOZ6oozNTvVYaDYkbbqTj4J+0W36M='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
@@ -326,9 +326,10 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 /* Room at the sides, so nothing sits under a phone's edge handle or scroll bar. */
 @media (max-width: 520px) { .shell { padding-inline: max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-left)); } }
 
-.with-tool { position: relative; }
-.admin .with-tool textarea { display: block; }
-.link-tool { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--float-bg); color: var(--text); cursor: pointer; }
+/* One frame: the text scrolls above, the button has its own strip below it. */
+.with-tool { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--composer); }
+.admin .with-tool textarea { display: block; border: 0; background: none; scrollbar-width: none; }
+.link-tool { position: relative; margin: 2px auto 8px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--float-bg); color: var(--text); cursor: pointer; }
 .link-tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .link-tool:hover::after, .link-tool:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--composer); font-size: 12px; white-space: nowrap; pointer-events: none; }
 .shade { position: fixed; inset: 0; z-index: 9; display: flex; align-items: flex-start; justify-content: center; padding: 12dvh 24px 24px; background: var(--overlay); }
@@ -1231,9 +1232,9 @@ async function home() {
 
 const LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
 
-// The content box, with the button that adds a link floating in its middle.
+// The content box, with the button that adds a link at its bottom.
 function contentField(area) {
-  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור או טלפון', onclick: () => linkDialog(area) });
+  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור, טלפון או ווצאפ', onclick: () => linkDialog(area) });
   tool.dataset.tip = 'הוסף קישור, טלפון או ווצאפ';
   tool.innerHTML = LINK_ICON;
   return el('div', { className: 'field' }, el('label', { htmlFor: area.id }, el('span', { textContent: 'תוכן' })),
