@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-IZS4KqPQxntYE6C4jj1IJvfwEQ6YzHZUblIbznJXde8=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-uTHTJMC/WTtfSRdP5E82cZLi/oiMDtfge1qoZbytPPQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-iueiHGzKO0JJ5JWWZlQu1mvHpWVpMplpBttJYhc/2+A=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-aLVa3bj+0rBGO3Pkjc7GLGiRd4fHEdJUmF5GW8Zs2K0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -433,9 +433,17 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: var(--accent-press); transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid var(--hairline); line-height: 1.4; }
+/* Buttons to other topics: rows that read as one list, and a word inside a sentence. */
+.topic-list { display: block; margin-block: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.topic-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: start; line-height: 1.4; cursor: pointer; }
+.topic-row + .topic-row { border-block-start: 1px solid var(--hairline); }
+.topic-row b, .topic-row small { display: block; }
+.topic-row small { color: var(--muted); font-size: 13px; }
+.topic-row::after { content: '‹'; color: var(--accent-text); font-size: 22px; flex: none; }
+.topic-inline { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
 .card.peek > p { max-height: 4.8em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); cursor: pointer; }
 .card .more { display: block; margin: 0 auto; }
-.dialog .kind { display: flex; gap: 20px; margin-block-end: 8px; }
+.dialog .kind { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block-end: 8px; }
 .dialog .kind label { display: flex; align-items: center; gap: 6px; }
 .dialog .kind input { width: 18px; height: 18px; margin: 0; padding: 0; }
 .phone-group { display: block; margin-block: 14px 2px; color: var(--muted); font-size: 14px; }
@@ -533,7 +541,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
       const keywords = meta['מילים'] || '';
       return { title, topic: meta['נושא'] || '', keywords, body, text, links,
-        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(tel:/g, '](')).map(inflections) };
+        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(topic:[^()\n]+\)/g, ']').replace(/\]\(tel:/g, '](')).map(inflections) };
     });
   }
 
@@ -573,7 +581,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   // The words of a question that say what it is about.
   const terms = query => words(query).filter(word => !STOP.has(word));
 
-  const api = { parse, search, words, terms };
+  // The short name of a topic in a direct link to it: the title in Latin letters and digits,
+  // so the link stays short when it is sent in a message.
+  function linkId(title) {
+    let hash = 2166136261;
+    for (const char of String(title)) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+    return (hash >>> 0).toString(36);
+  }
+
+  const api = { parse, search, words, terms, linkId };
   if (typeof module !== 'undefined') module.exports = api; else root.KbSearch = api;
 })(this);
 </script>
@@ -859,10 +875,60 @@ function copyRow(name, stored) {
   return row;
 }
 
-// Texts to copy are taken out first, so a number inside one is never read as a phone.
-function contentNodes(text) {
-  const parts = text.split(COPY); // text, name, value, text...
+// A button to another topic, as [label](topic:title). A line that starts with one is a row,
+// with what follows a dash as its explanation; consecutive rows make one list.
+const TOPIC = /\[([^\]\n]+)\]\(topic:([^()\n]+)\)/g;
+const TOPIC_LINE = /^(?:[•*-]\s*)?\[([^\]\n]+)\]\(topic:([^()\n]+)\)\s*(?:[—–:-]\s*(.*?))?\.?$/;
+const titleFrom = stored => stored.replace(/%28/g, '(').replace(/%29/g, ')').replace(/%25/g, '%').trim();
+
+function topicButton(className, go, ...inside) {
+  const node = element('button', { type: 'button', className });
+  node.append(...inside);
+  node.addEventListener('click', go);
+  return node;
+}
+
+// follow(title) gives the action for a topic, or null: then its words stay as plain text.
+function contentNodes(text, follow) {
   const guess = !text.includes('](tel:');
+  const nodes = [];
+  let plain = [];
+  let list = null;
+  const inline = chunk => {
+    const parts = chunk.split(TOPIC); // text, label, title, text...
+    for (let i = 0; i < parts.length; i += 3) {
+      if (parts[i]) nodes.push(...copyAndPhones(parts[i], guess));
+      if (i + 2 >= parts.length) continue;
+      const go = follow(titleFrom(parts[i + 2]));
+      nodes.push(go ? topicButton('topic-inline', go, parts[i + 1]) : parts[i + 1]);
+    }
+  };
+  const flush = () => {
+    const chunk = plain.join('\n').replace(/^\n|\n$/g, '');
+    plain = [];
+    if (chunk) inline(chunk);
+  };
+  for (const line of text.split('\n')) {
+    const row = line.trim().match(TOPIC_LINE);
+    const go = row && follow(titleFrom(row[2]));
+    if (!go) {
+      list = null;
+      plain.push(row ? [row[1], row[3]].filter(Boolean).join(' — ') : line);
+      continue;
+    }
+    flush();
+    if (!list) { list = element('span', { className: 'topic-list' }); nodes.push(list); }
+    const words = element('span');
+    words.append(element('b', { textContent: row[1] }), ...(row[3] ? [element('small', { textContent: row[3] })] : []));
+    list.append(topicButton('topic-row', go, words));
+  }
+  flush();
+  return nodes;
+}
+
+// Texts to copy are taken out first, so a number inside one is never read as a phone.
+function copyAndPhones(text, guess) {
+  const parts = text.split(COPY); // text, name, value, text...
   const nodes = [];
   for (let i = 0; i < parts.length; i += 3) {
     const plain = parts[i].replace(/^\n|\n$/g, '');
@@ -888,11 +954,11 @@ function phoneNodes(text, guess) {
   return nodes;
 }
 
-function card(section, open) {
+function card(section, open, follow = () => null) {
   const node = element('details', { className: 'card', open });
   const text = element('p');
   const numbers = section.links.filter(link => WHATSAPP_NUMBER.test(link.url));
-  text.append(...contentNodes(section.text), ...numbers.map(whatsappRow));
+  text.append(...contentNodes(section.text, follow), ...numbers.map(whatsappRow));
   node.append(element('summary', { textContent: section.title }), text);
   // The first link is the button; the others stay in reach without competing with it.
   const links = section.links.filter(link => !numbers.includes(link)).flatMap(appLinks);
@@ -901,7 +967,10 @@ function card(section, open) {
   return node;
 }
 
-return { card, appLinks };
+// The topics a section leads to, in the order it names them.
+const topicsOf = section => [...new Set([...section.text.matchAll(TOPIC)].map(match => titleFrom(match[2])))];
+
+return { card, appLinks, topicsOf };
 })();
 </script>
 <script>
@@ -949,7 +1018,33 @@ let onResult = false; // An answer or a search is one level below the topics.
 
 function element(tag, props) { return Object.assign(document.createElement(tag), props); }
 
-const { card, appLinks } = KbCard;
+const { appLinks } = KbCard;
+
+// A topic button leads to another topic, and Back returns to what was on the screen before.
+const trail = []; // What each level showed when it was left, by depth.
+const card = (section, open) => KbCard.card(section, open, follow);
+function follow(title) {
+  const target = sections.find(section => section.title === title);
+  return target ? () => go(target) : null;
+}
+function restore(level) {
+  if (!trail[level]) return;
+  results.replaceChildren(...trail[level].nodes);
+  $('#topics').hidden = true;
+  app.scrollTop = trail[level].top;
+}
+function go(target) {
+  if (!alive()) return;
+  trail[nav.depth] = { nodes: [...results.childNodes], top: app.scrollTop };
+  const level = nav.depth + 1;
+  delete trail[level];
+  nav.push(() => {
+    if (trail[level]) return restore(level);
+    results.replaceChildren(card(target, true));
+    app.scrollTop = 0;
+  });
+}
+
 
 // Where to go when the search did not help. The group's invitation is taken from the
 // content, so it reaches signed-in residents only.
@@ -1014,7 +1109,9 @@ function closeKeyboard() {
 function openView() {
   if (onResult) return;
   onResult = true;
-  nav.push(() => {});
+  const level = nav.depth + 1;
+  delete trail[level];
+  nav.push(() => restore(level));
 }
 
 function clearSearch() {
@@ -1236,6 +1333,25 @@ function reportOnce(kind, detail) {
   return sending.get(mark);
 }
 
+// A direct link to a topic (#t=…) waits for the login and the content, then opens it once.
+const LINK_KEY = 'tamari7-link';
+function noteLink() {
+  const found = location.hash.match(/^#t=([a-z0-9]+)$/);
+  if (!found) return false;
+  sessionStorage.setItem(LINK_KEY, found[1]);
+  history.replaceState(history.state, '', location.pathname + location.search);
+  return true;
+}
+function openLinked() {
+  const wanted = sessionStorage.getItem(LINK_KEY);
+  const section = wanted && !app.hidden && sections.find(s => KbSearch.linkId(s.title) === wanted);
+  if (!section) return;
+  sessionStorage.removeItem(LINK_KEY);
+  openSection(section);
+  // Arriving by a link there may be nothing to go back to, so the way on is on the screen.
+  results.append(button('כל הנושאים', () => nav.unwind(0, () => showTopics()), 'quiet-link all-topics'));
+}
+
 function savedCopy() {
   try { return JSON.parse(localStorage.getItem(COPY_KEY)); } catch { return null; }
 }
@@ -1245,6 +1361,7 @@ function useKb(kb) {
   drawTopics();
   // Never interrupt a resident who is typing; the pending search uses the new text.
   if (!results.hasAttribute('aria-busy') && searchable()) render();
+  openLinked();
 }
 
 // Asks for the version on opening, and later at most every 10 minutes.
@@ -1282,7 +1399,8 @@ function showApp() {
       return chip;
     }));
   }
-  return check(true);
+  // A topic that is not in the newest content either is given up on.
+  return check(true).then(() => { if (!app.hidden) sessionStorage.removeItem(LINK_KEY); });
 }
 
 function showLogin(message = '') {
@@ -1323,6 +1441,8 @@ $('#access-form').addEventListener('submit', async event => {
 });
 revealable($('#access-code'));
 confirmExit(nav, $('#logout'), () => showLogin());
+noteLink();
+addEventListener('hashchange', () => { if (noteLink()) openLinked(); });
 query.addEventListener('input', onType);
 query.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('#search-form').requestSubmit(); }

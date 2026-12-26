@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-HqRGWZg4ABx8qvYN1DnCogdVPGcnR+O8bWoMC4M3lCw=' 'sha256-syzwNDokBFnNyx+G6JshS3HzeUAJe5sAJejlm6F2odU=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-IZS4KqPQxntYE6C4jj1IJvfwEQ6YzHZUblIbznJXde8=' 'sha256-Gssmu5B7NcegJpZHlj0giQORC2LNiGfbv556BjV4ncY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-VmXgTJL5NnsY4A2aisR21OjW6FT+1HVxMffwTa7Wpgc='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-iueiHGzKO0JJ5JWWZlQu1mvHpWVpMplpBttJYhc/2+A=' 'sha256-US5Rv7TDd6c5mY5a+m8Z/VU+EZRxW9YToJtf8HdJFxA=' 'sha256-LgHwzJKGNu3Gy/ezXyf5Zarq9E4YpogpKwdC2BpDJTY=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-xdlhnOPh0KVI922GnIFstts30q9KTKN50MW7JMG0Pqs=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-TYVZKrCw4WraKRnFvR7uERBoBTMSXkHAza8Hoqnjlxs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -433,9 +433,17 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: var(--accent-press); transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid var(--hairline); line-height: 1.4; }
+/* Buttons to other topics: rows that read as one list, and a word inside a sentence. */
+.topic-list { display: block; margin-block: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.topic-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: start; line-height: 1.4; cursor: pointer; }
+.topic-row + .topic-row { border-block-start: 1px solid var(--hairline); }
+.topic-row b, .topic-row small { display: block; }
+.topic-row small { color: var(--muted); font-size: 13px; }
+.topic-row::after { content: '‹'; color: var(--accent-text); font-size: 22px; flex: none; }
+.topic-inline { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
 .card.peek > p { max-height: 4.8em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); cursor: pointer; }
 .card .more { display: block; margin: 0 auto; }
-.dialog .kind { display: flex; gap: 20px; margin-block-end: 8px; }
+.dialog .kind { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block-end: 8px; }
 .dialog .kind label { display: flex; align-items: center; gap: 6px; }
 .dialog .kind input { width: 18px; height: 18px; margin: 0; padding: 0; }
 .phone-group { display: block; margin-block: 14px 2px; color: var(--muted); font-size: 14px; }
@@ -527,7 +535,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
       const keywords = meta['מילים'] || '';
       return { title, topic: meta['נושא'] || '', keywords, body, text, links,
-        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(tel:/g, '](')).map(inflections) };
+        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(topic:[^()\n]+\)/g, ']').replace(/\]\(tel:/g, '](')).map(inflections) };
     });
   }
 
@@ -567,7 +575,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   // The words of a question that say what it is about.
   const terms = query => words(query).filter(word => !STOP.has(word));
 
-  const api = { parse, search, words, terms };
+  // The short name of a topic in a direct link to it: the title in Latin letters and digits,
+  // so the link stays short when it is sent in a message.
+  function linkId(title) {
+    let hash = 2166136261;
+    for (const char of String(title)) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+    return (hash >>> 0).toString(36);
+  }
+
+  const api = { parse, search, words, terms, linkId };
   if (typeof module !== 'undefined') module.exports = api; else root.KbSearch = api;
 })(this);
 </script>
@@ -605,7 +621,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       seen.add(title);
       if (!body) problems.push(`${name} חסר תוכן.`);
       if (/^#\s/m.test(raw)) problems.push(`${name} יש כותרת עם # אחד.`);
-      const bad = [...body.matchAll(/\]\((?!https:\/\/|tel:\*?[\d-]+\)|copy:[^\s()]+\))[^)]*\)/g)].length + (body.match(/\bhttp:\/\//g) || []).length;
+      const bad = [...body.matchAll(/\]\((?!https:\/\/|tel:\*?[\d-]+\)|copy:[^\s()]+\)|topic:[^()\n]+\))[^)]*\)/g)].length + (body.match(/\bhttp:\/\//g) || []).length;
       if (bad) problems.push(`${name} יש קישור שאינו https.`);
       if (!allowPersonal && personal(`${title}\n${raw}`)) problems.push(`${name} יש טלפון או מייל.`);
       if (bytes(part) > MAX_SECTION_BYTES) problems.push(`${name} התוכן ארוך מדי.`);
@@ -639,6 +655,24 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   // The text of one section, or an empty string.
   const blockOf = (kb, title) => (split(kb).parts.find(part => titleOf(part) === title) || '').trim();
 
+  // A button to another topic, as [label](topic:title). Only what would end it early is encoded.
+  const TOPIC = /\[([^\]\n]+)\]\(topic:([^()\n]+)\)/g;
+  const targetOf = title => title.replace(/%/g, '%25').replace(/\(/g, '%28').replace(/\)/g, '%29');
+  const titleFrom = stored => stored.replace(/%28/g, '(').replace(/%29/g, ')').replace(/%25/g, '%').trim();
+  const targets = part => [...part.matchAll(TOPIC)].map(match => titleFrom(match[2]));
+
+  // A renamed topic keeps the buttons that lead to it, and their text if it was the title.
+  const retarget = (part, from, to) => part.replace(TOPIC, (whole, label, stored) => titleFrom(stored) !== from ? whole
+    : `[${label === from ? to.replace(/[\[\]]/g, '') : label}](topic:${targetOf(to)})`);
+
+  // The topics with a button to this one, and every button that leads nowhere.
+  const referrers = (kb, title) => split(kb).parts.filter(part => titleOf(part) !== title && targets(part).includes(title)).map(titleOf);
+  function broken(kb) {
+    const { parts } = split(kb);
+    const known = new Set(parts.map(titleOf));
+    return parts.flatMap(part => targets(part).filter(to => !known.has(to)).map(to => ({ from: titleOf(part), to })));
+  }
+
   // Undoes one published change. Every other section keeps its current text.
   function revert(kb, { before, after }) {
     const { preamble, parts } = split(kb);
@@ -650,7 +684,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       const next = parts.findIndex(part => numberOf(part) > numberOf(before));
       parts.splice(next < 0 ? parts.length : next, 0, before);
     }
-    return join(preamble, parts);
+    const renamed = before && after && titleOf(before) !== titleOf(after);
+    return join(preamble, renamed ? parts.map(part => retarget(part, titleOf(after), titleOf(before))) : parts);
   }
 
   const FIELDS = [['topic', 'קטגוריה'], ['title', 'כותרת'], ['text', 'תוכן'], ['words', 'מילים לחיפוש']];
@@ -703,7 +738,9 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       // A heading typed inside the content must not create a new section.
       const body = String(s.text || '').replace(/\r\n/g, '\n').replace(/^#+[ \t]*/gm, '').replace(/^(מילים|נושא):/gm, '$1 -').trim();
       const block = `## ${number ? `${number}. ` : ''}${oneLine(s.title)}\nנושא: ${oneLine(s.topic)}\nמילים: ${oneLine(s.words)}\n${body}\n`;
+      const renamed = change.action === 'update' && titleOf(parts[index]) !== oneLine(s.title);
       if (change.action === 'add') parts.push(block); else parts[index] = block;
+      if (renamed) parts.forEach((part, i) => { parts[i] = retarget(part, change.target, oneLine(s.title)); });
     }
     return preamble + parts.map(part => `${part.trim()}\n`).join('\n');
   }
@@ -754,7 +791,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     return `${before}${before ? '\n' : ''}[${name}](copy:${stored})`;
   }
 
-  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink, addPhone, addWhatsApp, addCopy };
+  function addTopic(text, label, title) {
+    const target = oneLine(title);
+    if (!target) throw new Error('צריך לבחור נושא.');
+    const name = (oneLine(label) || target).replace(/[\[\]]/g, '');
+    const before = String(text || '').replace(/\s+$/, '');
+    return `${before}${before ? '\n' : ''}[${name}](topic:${targetOf(target)})`;
+  }
+
+  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink, addPhone, addWhatsApp, addCopy, addTopic, referrers, broken };
   if (typeof module !== 'undefined') module.exports = api; else root.KbEditor = api;
 })(this);
 </script>
@@ -1040,10 +1085,60 @@ function copyRow(name, stored) {
   return row;
 }
 
-// Texts to copy are taken out first, so a number inside one is never read as a phone.
-function contentNodes(text) {
-  const parts = text.split(COPY); // text, name, value, text...
+// A button to another topic, as [label](topic:title). A line that starts with one is a row,
+// with what follows a dash as its explanation; consecutive rows make one list.
+const TOPIC = /\[([^\]\n]+)\]\(topic:([^()\n]+)\)/g;
+const TOPIC_LINE = /^(?:[•*-]\s*)?\[([^\]\n]+)\]\(topic:([^()\n]+)\)\s*(?:[—–:-]\s*(.*?))?\.?$/;
+const titleFrom = stored => stored.replace(/%28/g, '(').replace(/%29/g, ')').replace(/%25/g, '%').trim();
+
+function topicButton(className, go, ...inside) {
+  const node = element('button', { type: 'button', className });
+  node.append(...inside);
+  node.addEventListener('click', go);
+  return node;
+}
+
+// follow(title) gives the action for a topic, or null: then its words stay as plain text.
+function contentNodes(text, follow) {
   const guess = !text.includes('](tel:');
+  const nodes = [];
+  let plain = [];
+  let list = null;
+  const inline = chunk => {
+    const parts = chunk.split(TOPIC); // text, label, title, text...
+    for (let i = 0; i < parts.length; i += 3) {
+      if (parts[i]) nodes.push(...copyAndPhones(parts[i], guess));
+      if (i + 2 >= parts.length) continue;
+      const go = follow(titleFrom(parts[i + 2]));
+      nodes.push(go ? topicButton('topic-inline', go, parts[i + 1]) : parts[i + 1]);
+    }
+  };
+  const flush = () => {
+    const chunk = plain.join('\n').replace(/^\n|\n$/g, '');
+    plain = [];
+    if (chunk) inline(chunk);
+  };
+  for (const line of text.split('\n')) {
+    const row = line.trim().match(TOPIC_LINE);
+    const go = row && follow(titleFrom(row[2]));
+    if (!go) {
+      list = null;
+      plain.push(row ? [row[1], row[3]].filter(Boolean).join(' — ') : line);
+      continue;
+    }
+    flush();
+    if (!list) { list = element('span', { className: 'topic-list' }); nodes.push(list); }
+    const words = element('span');
+    words.append(element('b', { textContent: row[1] }), ...(row[3] ? [element('small', { textContent: row[3] })] : []));
+    list.append(topicButton('topic-row', go, words));
+  }
+  flush();
+  return nodes;
+}
+
+// Texts to copy are taken out first, so a number inside one is never read as a phone.
+function copyAndPhones(text, guess) {
+  const parts = text.split(COPY); // text, name, value, text...
   const nodes = [];
   for (let i = 0; i < parts.length; i += 3) {
     const plain = parts[i].replace(/^\n|\n$/g, '');
@@ -1069,11 +1164,11 @@ function phoneNodes(text, guess) {
   return nodes;
 }
 
-function card(section, open) {
+function card(section, open, follow = () => null) {
   const node = element('details', { className: 'card', open });
   const text = element('p');
   const numbers = section.links.filter(link => WHATSAPP_NUMBER.test(link.url));
-  text.append(...contentNodes(section.text), ...numbers.map(whatsappRow));
+  text.append(...contentNodes(section.text, follow), ...numbers.map(whatsappRow));
   node.append(element('summary', { textContent: section.title }), text);
   // The first link is the button; the others stay in reach without competing with it.
   const links = section.links.filter(link => !numbers.includes(link)).flatMap(appLinks);
@@ -1082,7 +1177,10 @@ function card(section, open) {
   return node;
 }
 
-return { card, appLinks };
+// The topics a section leads to, in the order it names them.
+const topicsOf = section => [...new Set([...section.text.matchAll(TOPIC)].map(match => titleFrom(match[2])))];
+
+return { card, appLinks, topicsOf };
 })();
 </script>
 <script>
@@ -1125,13 +1223,14 @@ return { card, appLinks };
 - טקסט להעתקה בלחיצה (סיסמה, חשבון): [שם](copy:Sample%201234)
   בערך להעתקה: רווח = %20, ( = %28, ) = %29, [ = %5B, ] = %5D, % = %25
 - קישור (כפתור), רק https: [טקסט הכפתור](https://example.com)
+- כפתור לנושא אחר באתר: [טקסט](topic:כותרת הנושא בדיוק). אפשר להוסיף אחריו " — " והסבר קצר. בתוך הכותרת: ( = %28, ) = %29
 
 ${MARKER}
 `;
 
   const exportFile = (kb, categories) => `${guide(categories)}\n${kb}`;
 
-  const DECLARED = /\[[^\]\n]+\]\((?:https:\/\/[^\s)]+|tel:\*?[\d-]+|copy:[^\s()]+)\)/g;
+  const DECLARED = /\[[^\]\n]+\]\((?:https:\/\/[^\s)]+|tel:\*?[\d-]+|copy:[^\s()]+|topic:[^()\n]+)\)/g;
 
   // The topics in what was pasted: the code blocks if there are any, and never the instructions.
   function blocksOf(pasted) {
@@ -1168,7 +1267,7 @@ ${MARKER}
       if (seen.has(next.title)) problems.push(`הכותרת "${next.title}" מופיעה פעמיים בהדבקה.`);
       seen.add(next.title);
       // A declaration written wrongly would reach the resident as raw text.
-      if (/\b(tel|copy):/.test(next.text.replace(DECLARED, ''))) problems.push(`בנושא "${next.title}" יש שורת טלפון או העתקה שלא כתובה נכון.`);
+      if (/\b(tel|copy|topic):/.test(next.text.replace(DECLARED, ''))) problems.push(`בנושא "${next.title}" יש שורת טלפון או העתקה שלא כתובה נכון.`);
       const old = current.get(next.title);
       const section = {
         title: next.title,
@@ -1470,49 +1569,58 @@ async function home() {
 const LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
 
 // The content box, with the button that adds a link at its bottom.
-function contentField(area) {
-  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור, טלפון, ווצאפ או העתקה', onclick: () => linkDialog(area) });
-  tool.dataset.tip = 'הוסף קישור, טלפון, ווצאפ או העתקה';
+function contentField(area, titles) {
+  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור, טלפון, ווצאפ, העתקה או נושא', onclick: () => linkDialog(area, titles) });
+  tool.dataset.tip = 'הוסף קישור, טלפון, ווצאפ, העתקה או נושא';
   tool.innerHTML = LINK_ICON;
   return el('div', { className: 'field' }, el('label', { htmlFor: area.id }, el('span', { textContent: 'תוכן' })),
     el('div', { className: 'with-tool' }, area, tool));
 }
 
 // A small window over the form. Back closes it and leaves the form as it was.
-function linkDialog(area) {
+function linkDialog(area, titles) {
   const label = el('input', { maxLength: 60 });
   const address = el('input', { maxLength: 500, dir: 'ltr', inputMode: 'url', autocapitalize: 'off', spellcheck: false, placeholder: 'https://' });
   const problem = note('', 'bad');
   const labelField = field('טקסט הכפתור', label);
   const addressField = field('קישור', address);
+  const target = el('select', {}, ...titles.map(title => el('option', { textContent: title })));
+  const targetField = field('לאיזה נושא', target);
+  targetField.hidden = true;
   // The same window declares a phone number or WhatsApp; only the second box changes.
   const KINDS = {
     link: { name: 'קישור', label: 'טקסט הכפתור', address: 'קישור', inputMode: 'url', placeholder: 'https://', add: KbEditor.addLink },
     phone: { name: 'טלפון', label: 'שם', address: 'מספר טלפון', inputMode: 'tel', placeholder: '077-000-0000', add: KbEditor.addPhone },
     // A group is a link and a person is a number, so the keyboard stays the full one.
     whatsapp: { name: 'ווצאפ', label: 'שם או טקסט הכפתור', address: 'מספר טלפון או קישור לקבוצה', inputMode: 'url', placeholder: '050-000-0000', add: KbEditor.addWhatsApp },
-    copy: { name: 'העתקה', label: 'שם', address: 'הטקסט להעתקה', inputMode: 'text', placeholder: '', add: KbEditor.addCopy }
+    copy: { name: 'העתקה', label: 'שם', address: 'הטקסט להעתקה', inputMode: 'text', placeholder: '', add: KbEditor.addCopy },
+    topic: { name: 'נושא', label: 'טקסט הכפתור (לא חובה)', select: true, add: KbEditor.addTopic }
   };
+  if (!titles.length) delete KINDS.topic;
   let chosen = KINDS.link;
   const kind = option => {
     const input = el('input', { type: 'radio', name: 'kind', checked: chosen === option });
     input.onchange = () => {
       chosen = option;
       labelField.querySelector('span').textContent = option.label;
-      addressField.querySelector('span').textContent = option.address;
-      address.inputMode = option.inputMode;
-      address.placeholder = option.placeholder;
+      targetField.hidden = !option.select;
+      addressField.hidden = Boolean(option.select);
+      if (!option.select) {
+        addressField.querySelector('span').textContent = option.address;
+        address.inputMode = option.inputMode;
+        address.placeholder = option.placeholder;
+      }
       problem.textContent = '';
     };
     return el('label', {}, input, option.name);
   };
   const form = el('form', { className: 'card dialog', noValidate: true }, el('div', { className: 'kind' }, ...Object.values(KINDS).map(kind)),
-    labelField, addressField, problem, el('div', { className: 'pair' }, submit('הוספה'), button('ביטול', () => nav.dismiss())));
+    labelField, addressField, targetField, problem, el('div', { className: 'pair' }, submit('הוספה'), button('ביטול', () => nav.dismiss())));
   const shade = el('div', { className: 'shade' }, form);
   form.onsubmit = event => {
     event.preventDefault();
     let next;
-    try { next = chosen.add(area.value, label.value, address.value); } catch (error) { problem.textContent = error.message; return; }
+    try { next = chosen.add(area.value, label.value, chosen.select ? target.value : address.value); } catch (error) { problem.textContent = error.message; return; }
     if (next.length > area.maxLength) { problem.textContent = 'אין מקום לקישור, התוכן ארוך מדי.'; return; }
     area.value = next;
     area.oninput();
@@ -1527,6 +1635,13 @@ function linkDialog(area) {
 function openForm(data, section) {
   const topics = [...new Set(data.sections.map(s => s.topic).filter(Boolean)), 'אחר'];
   const draft = { topic: section?.topic || topics[0], title: section?.title || '', text: section?.body || '', words: section?.keywords || '' };
+  const titles = data.sections.map(s => s.title).filter(title => title !== section?.title);
+  // Sent to a resident, it opens this topic after the login. A new title needs a new link.
+  const directLink = () => {
+    const row = copyRow(new URL(`./#t=${KbSearch.linkId(section.title)}`, location.href).href);
+    row.querySelector('button').ariaLabel = 'העתקת הקישור';
+    return el('div', { className: 'row user' }, el('small', { textContent: 'קישור ישיר לנושא' }), row);
+  };
   let problems = [];
   const render = () => {
     if (!token) return login();
@@ -1545,9 +1660,10 @@ function openForm(data, section) {
       ...markDetails(section && Object.hasOwn(data.marks, section.title) && data.marks[section.title]),
       field('קטגוריה', bind(topic, 'topic')),
       field('כותרת', bind(el('input', { maxLength: 80 }), 'title')),
-      contentField(bind(el('textarea', { id: 'content-text', rows: 8, maxLength: 3000 }), 'text')),
+      contentField(bind(el('textarea', { id: 'content-text', rows: 8, maxLength: 3000 }), 'text'), titles),
       el('details', {}, el('summary', { textContent: 'עזרה לחיפוש (לא חובה)' }),
         field('מילים שדיירים עשויים לחפש (מופרדות בפסיק)', bind(el('input', { maxLength: 300 }), 'words'))),
+      section && directLink(),
       ...problems.map(p => note(p, 'bad')),
       button('המשך לבדיקה', open(section ? 'update' : 'add'), 'wide main'),
       section && button('מחיקת הנושא', open('remove')),
@@ -1558,8 +1674,9 @@ function openForm(data, section) {
 }
 
 // Drawn by the same code and styles as the resident's answer. Its links are not followed from here.
-function residentView(section) {
-  const box = el('div', { className: 'results' }, KbCard.card(section, true));
+function residentView(section, sections) {
+  const follow = title => sections.some(s => s.title === title) ? () => {} : null;
+  const box = el('div', { className: 'results' }, KbCard.card(section, true, follow));
   box.addEventListener('click', event => { if (event.target.closest('a')) event.preventDefault(); });
   return box;
 }
@@ -1572,7 +1689,12 @@ function preview(change, kb, next) {
   const title = removing ? '' : change.section.title.trim().replace(/\s+/g, ' ');
   const before = change.action === 'add' ? '' : KbEditor.blockOf(kb, change.target);
   const after = removing ? '' : KbEditor.blockOf(next, title);
-  const shown = !removing && KbSearch.parse(next).find(s => s.title === title);
+  const sections = KbSearch.parse(next);
+  const shown = !removing && sections.find(s => s.title === title);
+  const linking = removing ? KbEditor.referrers(kb, change.target) : [];
+  const warnings = removing
+    ? linking.length ? [`יש כפתור לנושא הזה ב: ${linking.join(', ')}. אחרי המחיקה הוא יוצג כטקסט.`] : []
+    : KbEditor.broken(next).filter(link => link.from === title).map(link => `הכפתור לנושא "${link.to}" לא יוביל לשום מקום, כי אין נושא כזה.`);
   const confirm = button(removing ? 'כן, למחוק' : 'פרסום', async () => {
     confirm.disabled = true;
     try {
@@ -1589,7 +1711,8 @@ function preview(change, kb, next) {
   show(heading(headline),
     note(KbEditor.titleOf(after || before)),
     changes.childElementCount ? changes : note('אין שינוי בנושא.'),
-    shown && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), residentView(shown)),
+    shown && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), residentView(shown, sections)),
+    ...warnings.map(warning => note(warning, 'bad')),
     confirm,
     button('חזרה לתיקון', () => nav.back()));
 }
@@ -1713,6 +1836,7 @@ async function copyText(text) {
 }
 
 function copyRow(code, ...extra) {
+  const failed = note('', 'bad');
   const copy = button('', async () => {
     if (!await copyText(code)) { failed.textContent = 'לא הצלחתי להעתיק. אפשר לסמן ולהעתיק ידנית.'; return; }
     failed.textContent = '';
@@ -1844,6 +1968,8 @@ function pastedPreview(data, changes) {
       note(`${change.action === 'add' ? 'נושא חדש' : 'עדכון'}: ${change.section.title}`, 'count'),
       diffBox(before, after, { whole: true })
     ]),
+    ...KbEditor.broken(kb).filter(link => changes.some(change => change.section.title === link.from))
+      .map(link => note(`בנושא "${link.from}" הכפתור ל"${link.to}" לא יוביל לשום מקום.`, 'bad')),
     problem, confirm, button('חזרה לתיקון', () => nav.back()));
 }
 
@@ -1879,7 +2005,6 @@ async function backupScreen(message) {
   tabs(backupScreen);
   const data = await fetched(backupScreen, load);
   if (!data) return;
-  const failed = note('', 'bad');
   const text = el('textarea', { rows: 8, dir: 'auto' });
   const problem = note('', 'bad');
   const replace = submit('טעינה במקום התוכן הקיים');
