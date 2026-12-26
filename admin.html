@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-/MZTNFA90Wml5Wv8Pcj5D2X74SkLbzfejUG1d0AYnW8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-Gp1FR8KO55/1n+GfGewT/IQ441KuIhfoNebPAi5geDU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -459,6 +459,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .search-region, .admin, #login, .shade { scrollbar-width: none; }
 .search-region::-webkit-scrollbar, .admin::-webkit-scrollbar, #login::-webkit-scrollbar, .shade::-webkit-scrollbar { display: none; }
 .busy input, .busy textarea, .busy select { opacity: .55; }
+/* The topics folded by category. */
+.admin .group-toggle { display: block; margin-block-end: 8px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.admin .group-toggle[aria-pressed="true"] { border-color: var(--send-button); background: var(--send-button); color: var(--on-accent); }
+.admin .group summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 13px 14px; margin-block-end: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 16px; font-weight: 600; list-style: none; }
+.admin .group summary::-webkit-details-marker { display: none; }
+.admin .group summary::after { content: '▾'; color: var(--muted); }
+.admin .group[open] summary::after { content: '▴'; }
+.admin .group[open] .row { margin-inline-start: 12px; width: calc(100% - 12px); }
+.admin .row small:empty { display: none; }
 /* A narrow phone: the title gives way so both header buttons stay whole. */
 @media (max-width: 380px) { .topbar, .shell:has(> #app) .topbar { gap: 8px; } .topbar h1, .shell:has(> #app) .topbar h1 { font-size: 21px; } }
 </style>
@@ -1264,6 +1273,37 @@ async function load() {
 // A list in outline while it loads.
 const listSkeleton = () => el('div', {}, skeleton(), skeleton(), skeleton());
 
+// The topics as one list, or folded by category. The choice stays on this phone; the open
+// categories stay open while the page is, so coming back from a topic finds them as they were.
+const GROUPED_KEY = 'tamari7-grouped';
+const openGroups = new Set();
+function topicList(data) {
+  const box = el('div', {});
+  const toggle = button('קיבוץ לפי קטגוריה', () => { localStorage.setItem(GROUPED_KEY, grouped() ? '' : '1'); draw(); }, 'group-toggle');
+  const grouped = () => localStorage.getItem(GROUPED_KEY) === '1';
+  const row = (section, detail) => tapRow(section.title, detail, guard(() => openForm(data, section)), '',
+    markLine(Object.hasOwn(data.marks, section.title) && data.marks[section.title]));
+  function group(name, sections) {
+    const node = el('details', { className: 'group', open: openGroups.has(name) },
+      el('summary', { textContent: `${name} (${sections.length})` }),
+      ...sections.map(section => row(section, '')));
+    node.ontoggle = () => { if (node.open) openGroups.add(name); else openGroups.delete(name); };
+    return node;
+  }
+  function draw() {
+    toggle.setAttribute('aria-pressed', String(grouped()));
+    if (!grouped()) return box.replaceChildren(toggle, ...data.sections.map(section => row(section, section.topic)));
+    const groups = new Map();
+    for (const section of data.sections) {
+      const name = section.topic || 'כללי';
+      groups.set(name, [...(groups.get(name) || []), section]);
+    }
+    box.replaceChildren(toggle, ...[...groups].map(([name, sections]) => group(name, sections)));
+  }
+  draw();
+  return box;
+}
+
 async function home() {
   if (!token) return login();
   fresh = null;
@@ -1279,8 +1319,7 @@ async function home() {
     data.sections.length > 0 && note(data.sections.length === 1 ? 'נושא אחד' : `${data.sections.length} נושאים`, 'count'),
     missed.length && button(`חיפושים לתיקון (${missed.length})`, guard(() => nav.push(missedScreen))),
     !data.sections.length && note('עוד אין נושאים. אפשר להוסיף כאן, או לטעון את כל התוכן בלשונית "גיבוי וטעינה".'),
-    ...data.sections.map(section => tapRow(section.title, section.topic, guard(() => openForm(data, section)), '',
-      markLine(Object.hasOwn(data.marks, section.title) && data.marks[section.title])))
+    data.sections.length > 0 && topicList(data)
   );
   tabs(home);
   fab('נושא חדש', guard(() => openForm(data, null)));
