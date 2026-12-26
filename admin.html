@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-o8HPihVE8aMF34bOZ6oozNTvVYaDYkbbqTj4J+0W36M='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-/MZTNFA90Wml5Wv8Pcj5D2X74SkLbzfejUG1d0AYnW8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -458,6 +458,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 /* No scroll bar on the screens: the list fades where there is more, and scrolls by touch. */
 .search-region, .admin, #login, .shade { scrollbar-width: none; }
 .search-region::-webkit-scrollbar, .admin::-webkit-scrollbar, #login::-webkit-scrollbar, .shade::-webkit-scrollbar { display: none; }
+.busy input, .busy textarea, .busy select { opacity: .55; }
 /* A narrow phone: the title gives way so both header buttons stay whole. */
 @media (max-width: 380px) { .topbar, .shell:has(> #app) .topbar { gap: 8px; } .topbar h1, .shell:has(> #app) .topbar h1 { font-size: 21px; } }
 </style>
@@ -869,6 +870,22 @@ function skeleton() {
   node.append(...[1, 2, 3, 4].map(() => document.createElement('i')));
   return node;
 }
+
+// While a request is on its way nothing in the area can be typed into or pressed. A text
+// box is made read-only, not disabled, so the phone keyboard stays for a correction.
+async function whileBusy(area, work) {
+  const locked = [...area.querySelectorAll('input, textarea, select, button')].map(control => {
+    const property = control.matches('input:not([type=radio]):not([type=checkbox]), textarea') ? 'readOnly' : 'disabled';
+    const before = control[property];
+    control[property] = true;
+    return () => { control[property] = before; };
+  });
+  area.classList.add('busy');
+  try { return await work(); } finally {
+    area.classList.remove('busy');
+    locked.forEach(release => release());
+  }
+}
 </script>
 <script>
 // The answer card as a resident sees it: drawn by the resident page and by the editor's preview.
@@ -1160,8 +1177,10 @@ function login(message) {
     enter.disabled = true;
     enter.textContent = 'רגע, בודקת… 🔑';
     try {
-      token = (await api('login', { kind: 'admin', code: code.value })).token;
-      me = await api('me');
+      await whileBusy(form, async () => {
+        token = (await api('login', { kind: 'admin', code: code.value })).token;
+        me = await api('me');
+      });
       keep(token);
       logout.hidden = false;
       nav.unwind(0, home);
@@ -1429,14 +1448,17 @@ async function assignScreen(item) {
     const change = { action: 'update', target: section.title, baseVersion: data.version,
       section: { topic: section.topic, title: section.title, text: section.body, words: [section.keywords, added].filter(Boolean).join(', ') } };
     try {
-      if (!await publish(change)) return;
-      await api('missed-delete', { text: item.text });
-      done('הוספתי ופרסמתי ✓');
+      const published = await whileBusy(view, async () => {
+        if (!await publish(change)) return false;
+        await api('missed-delete', { text: item.text });
+        return true;
+      });
+      if (published) done('הוספתי ופרסמתי ✓');
     } catch (error) { problem.textContent = error.message; }
   };
   show(heading('חיבור לנושא קיים'), note(`דייר חיפש: ${item.text}`), note(missedDetail(item)), form,
     button('להתעלם מהשאלה', async () => {
-      try { await api('missed-delete', { text: item.text }); done('מחקתי ✓'); }
+      try { await whileBusy(view, () => api('missed-delete', { text: item.text })); done('מחקתי ✓'); }
       catch (error) { problem.textContent = error.message; }
     }),
     button('חזרה', () => nav.back()));
@@ -1556,7 +1578,7 @@ function addEditorScreen(message) {
   form.onsubmit = async event => {
     event.preventDefault();
     try {
-      fresh = await api('editor-add', { name: name.value });
+      fresh = await whileBusy(form, () => api('editor-add', { name: name.value }));
       nav.unwind(1, editorsScreen);
     } catch (error) { if (token) addEditorScreen(error.message); }
   };
@@ -1580,7 +1602,7 @@ async function residentCodeScreen(message) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (!window.confirm('כל הדיירים ינותקו ויצטרכו להיכנס עם הקוד החדש. להמשיך?')) return;
-    try { await api('resident-code-set', { code: code.value }); residentCodeScreen('עדכנתי את הקוד 🔑 הדיירים ינותקו בבדיקה הבאה.'); }
+    try { await whileBusy(form, () => api('resident-code-set', { code: code.value })); residentCodeScreen('עדכנתי את הקוד 🔑 הדיירים ינותקו בבדיקה הבאה.'); }
     catch (error) { problem.textContent = error.message; }
   };
   show(heading('כניסת דיירים'), note('קוד אחד לכל הדיירים, לקריאה בלבד.'),
@@ -1611,11 +1633,9 @@ async function backupScreen(message) {
     event.preventDefault();
     if (!text.value.trim()) return;
     if (!window.confirm('כל התוכן הקיים יוחלף, וההיסטוריה תימחק. להמשיך?')) return;
-    replace.disabled = true;
     try {
-      if (await confirmed('import', { kb: text.value, baseVersion: data.version })) return backupScreen('החלפתי את התוכן ✓');
+      if (await whileBusy(form, () => confirmed('import', { kb: text.value, baseVersion: data.version }))) return backupScreen('החלפתי את התוכן ✓');
     } catch (error) { problem.textContent = error.message; }
-    replace.disabled = false;
   };
   show(heading('גיבוי וטעינה'), typeof message === 'string' && note(message, 'good'),
     note(data.sections.length + ' נושאים. כדאי לשמור מדי פעם עותק של התוכן.'),
