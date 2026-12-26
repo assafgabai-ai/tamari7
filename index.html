@@ -2,11 +2,44 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-BpBIKJgxIpsCgFF0F7cqt6mPc+SSNQjz6duTRW73g34='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-M92AUaYSLnnobBtQWzZFelPXY7T9jBY9VP98EqysTsI=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-BpBIKJgxIpsCgFF0F7cqt6mPc+SSNQjz6duTRW73g34='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f4f5">
+  <script>
+'use strict';
+// Light unless this phone chose dark. Runs in the head, so the page is never drawn in the wrong colours.
+(() => {
+  const KEY = 'tamari7-theme';
+  const BAR = { light: '#f4f4f5', dark: '#0a0a0a' }; // the browser's own bar
+  const ICONS = {
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>'
+  };
+  const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  let theme = stored() === 'dark' ? 'dark' : 'light';
+
+  function apply(button) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = BAR[theme];
+    if (!button) return;
+    // The icon and its name say where a tap leads.
+    button.innerHTML = theme === 'dark' ? ICONS.sun : ICONS.moon;
+    button.setAttribute('aria-label', theme === 'dark' ? 'מעבר למצב בהיר' : 'מעבר למצב כהה');
+  }
+
+  apply();
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.querySelector('#theme');
+    apply(button);
+    button.addEventListener('click', () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(KEY, theme); } catch { /* the choice lasts until the page closes */ }
+      apply(button);
+    });
+  });
+})();
+</script>
   <title>מידע ונהלים בבניין</title>
   <style>
 /* What the pages share. Colours come from the tokens in prototype.css. */
@@ -144,9 +177,46 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   .composer { margin-bottom: 2px; }
 }
 
-/* Every colour of the app is here and only here. The phone's setting picks dark or light;
-   another theme is another set of these values. */
+/* Every colour of the app is here and only here. Light unless the phone chose dark with the
+   button in the header; another theme is another set of these values. */
 :root {
+  color-scheme: light;
+  --background: #f4f4f5;
+  --surface: #ffffff;
+  --composer: #ffffff;
+  --line: #dedee3;
+  --line-strong: #bdbdc5;
+  --divider: #dedee3;
+  --text: #18181b;
+  --field-text: #18181b;
+  --muted: #5c5c66;
+  --send-button: #7849d1;
+  --on-accent: #ffffff;
+  --whatsapp: #0b7a5c;
+  --accent-press: #6536bd;
+  --accent-text: #5b2fb0;
+  --focus: #6b6b73;
+  --press: #dcdce1;
+  --badge: #e6e6ea;
+  --tile-bg: #ede7fb;
+  --tile-text: #5b2fb0;
+  --shine: #f6f6f8;
+  --danger: #b3261e;
+  --danger-soft: #b3261e;
+  --success: #1b6b3a;
+  --added-line: #8fc7a3;
+  --added-bg: #e3f4e8;
+  --added-text: #14532d;
+  --removed-line: #e0a0a5;
+  --removed-bg: #fbe6e7;
+  --removed-text: #8c1d22;
+  --hairline: rgb(0 0 0 / 10%);
+  --float-bg: rgb(255 255 255 / 80%);
+  --overlay: rgb(0 0 0 / 45%);
+  --shadow: rgb(0 0 0 / 20%);
+  --shadow-deep: rgb(0 0 0 / 22%);
+}
+:root[data-theme="dark"] {
   color-scheme: dark;
   --background: #000000;
   --surface: #171717;
@@ -182,45 +252,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   --overlay: rgb(0 0 0 / 70%);
   --shadow: rgb(0 0 0 / 60%);
   --shadow-deep: rgb(0 0 0 / 70%);
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --background: #f4f4f5;
-    --surface: #ffffff;
-    --composer: #ffffff;
-    --line: #dedee3;
-    --line-strong: #bdbdc5;
-    --divider: #dedee3;
-    --text: #18181b;
-    --field-text: #18181b;
-    --muted: #5c5c66;
-    --send-button: #7849d1;
-    --on-accent: #ffffff;
-    --whatsapp: #0b7a5c;
-    --accent-press: #6536bd;
-    --accent-text: #5b2fb0;
-    --focus: #6b6b73;
-    --press: #dcdce1;
-    --badge: #e6e6ea;
-    --tile-bg: #ede7fb;
-    --tile-text: #5b2fb0;
-    --shine: #f6f6f8;
-    --danger: #b3261e;
-    --danger-soft: #b3261e;
-    --success: #1b6b3a;
-    --added-line: #8fc7a3;
-    --added-bg: #e3f4e8;
-    --added-text: #14532d;
-    --removed-line: #e0a0a5;
-    --removed-bg: #fbe6e7;
-    --removed-text: #8c1d22;
-    --hairline: rgb(0 0 0 / 10%);
-    --float-bg: rgb(255 255 255 / 80%);
-    --overlay: rgb(0 0 0 / 45%);
-    --shadow: rgb(0 0 0 / 20%);
-    --shadow-deep: rgb(0 0 0 / 22%);
-  }
 }
 
 .search-region { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-block-start: 12px; overflow-y: auto; }
@@ -326,9 +357,10 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 /* Room at the sides, so nothing sits under a phone's edge handle or scroll bar. */
 @media (max-width: 520px) { .shell { padding-inline: max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-left)); } }
 
-.with-tool { position: relative; }
-.admin .with-tool textarea { display: block; }
-.link-tool { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--float-bg); color: var(--text); cursor: pointer; }
+/* One frame: the text scrolls above, the button has its own strip below it. */
+.with-tool { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--composer); }
+.admin .with-tool textarea { display: block; border: 0; background: none; scrollbar-width: none; }
+.link-tool { position: relative; margin: 2px auto 8px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--float-bg); color: var(--text); cursor: pointer; }
 .link-tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .link-tool:hover::after, .link-tool:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--composer); font-size: 12px; white-space: nowrap; pointer-events: none; }
 .shade { position: fixed; inset: 0; z-index: 9; display: flex; align-items: flex-start; justify-content: center; padding: 12dvh 24px 24px; background: var(--overlay); }
@@ -337,7 +369,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .admin .dialog .pair .wide { flex: 1; margin: 0; }
 
 /* Every press answers at once, in the same purple as a row in the list. */
-.logout:active, .menu:active, .topics button:active, .tabs button:active, .admin .wide:active:not(:disabled), .admin .small:active { background: var(--send-button); color: var(--on-accent); }
+.logout:active, .theme-toggle:active, .menu:active, .topics button:active, .tabs button:active, .admin .wide:active:not(:disabled), .admin .small:active { background: var(--send-button); color: var(--on-accent); }
 .admin .main:active:not(:disabled), .login-form .enter:active:not(:disabled), .fab:active, .action:active { background: var(--accent-press); transform: scale(.97); }
 .icon-button:active, .reveal .eye:active, .admin .marks span:active { border-radius: 999px; background: var(--press); color: var(--text); }
 .link-tool:active { background: var(--send-button); color: var(--on-accent); }
@@ -393,6 +425,10 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .phone.whatsapp { background: var(--whatsapp); }
 .phone.whatsapp:active { background: var(--whatsapp); }
 .phone .whatsapp-icon { margin: 0; }
+/* Next to the way out; alone, it takes its place at the end of the header. */
+.theme-toggle { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
+.theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.logout[hidden] + .theme-toggle { margin-inline-start: auto; }
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: var(--accent-press); transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid var(--hairline); line-height: 1.4; }
@@ -422,11 +458,13 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 /* No scroll bar on the screens: the list fades where there is more, and scrolls by touch. */
 .search-region, .admin, #login, .shade { scrollbar-width: none; }
 .search-region::-webkit-scrollbar, .admin::-webkit-scrollbar, #login::-webkit-scrollbar, .shade::-webkit-scrollbar { display: none; }
+/* A narrow phone: the title gives way so both header buttons stay whole. */
+@media (max-width: 380px) { .topbar, .shell:has(> #app) .topbar { gap: 8px; } .topbar h1, .shell:has(> #app) .topbar h1 { font-size: 21px; } }
 </style>
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>מידע ונהלים בבניין</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button></header>
+    <header class="topbar"><div><p class="eyebrow">יעקב תמרי 7 · רחובות</p><h1>מידע ונהלים בבניין</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button><button id="theme" class="theme-toggle" type="button"></button></header>
     <section id="login" aria-labelledby="login-title">
       <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input type="text" name="username" autocomplete="username" value="דיירים" hidden><input id="access-code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p></form>
     </section>
