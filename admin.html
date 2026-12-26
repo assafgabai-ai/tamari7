@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-8X5UkTBNdVQ7hV4CKxpfPMdc/7Ve6oVZPOpg/S96S7k=' 'sha256-fQ7/fwpuzQs0K4OZPimC9aeZ5gbxBD0vhpgbgn8HROk=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-CoDaLvkBjSlym2zu1ZPO0aYLu/Q1fyi3gNnMNUYjcZc='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-HqRGWZg4ABx8qvYN1DnCogdVPGcnR+O8bWoMC4M3lCw=' 'sha256-syzwNDokBFnNyx+G6JshS3HzeUAJe5sAJejlm6F2odU=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-IZS4KqPQxntYE6C4jj1IJvfwEQ6YzHZUblIbznJXde8=' 'sha256-Gssmu5B7NcegJpZHlj0giQORC2LNiGfbv556BjV4ncY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-VmXgTJL5NnsY4A2aisR21OjW6FT+1HVxMffwTa7Wpgc='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -428,6 +428,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .theme-toggle { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
 .theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .logout[hidden] + .theme-toggle { margin-inline-start: auto; }
+.phone.copy { max-width: 70%; border: 0; font: inherit; font-weight: 700; text-align: start; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.phone.copy svg { flex: none; }
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: var(--accent-press); transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid var(--hairline); line-height: 1.4; }
@@ -603,7 +605,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       seen.add(title);
       if (!body) problems.push(`${name} חסר תוכן.`);
       if (/^#\s/m.test(raw)) problems.push(`${name} יש כותרת עם # אחד.`);
-      const bad = [...body.matchAll(/\]\((?!https:\/\/|tel:\*?[\d-]+\))[^)]*\)/g)].length + (body.match(/\bhttp:\/\//g) || []).length;
+      const bad = [...body.matchAll(/\]\((?!https:\/\/|tel:\*?[\d-]+\)|copy:[^\s()]+\))[^)]*\)/g)].length + (body.match(/\bhttp:\/\//g) || []).length;
       if (bad) problems.push(`${name} יש קישור שאינו https.`);
       if (!allowPersonal && personal(`${title}\n${raw}`)) problems.push(`${name} יש טלפון או מייל.`);
       if (bytes(part) > MAX_SECTION_BYTES) problems.push(`${name} התוכן ארוך מדי.`);
@@ -741,7 +743,18 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     return addLink(text, label, value);
   }
 
-  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink, addPhone, addWhatsApp };
+  // A text the resident copies with one tap, such as a password or an account number.
+  function addCopy(text, label, value) {
+    const name = oneLine(label).replace(/[\[\]]/g, '');
+    const copied = oneLine(value);
+    if (!name || !copied) throw new Error('צריך גם שם וגם טקסט להעתקה.');
+    // Only what would end the declaration early is encoded, so the content stays readable.
+    const stored = copied.replace(/[%\s\[\]]/g, c => encodeURIComponent(c)).replace(/\(/g, '%28').replace(/\)/g, '%29');
+    const before = String(text || '').replace(/\s+$/, '');
+    return `${before}${before ? '\n' : ''}[${name}](copy:${stored})`;
+  }
+
+  const api = { applyChange, version, revert, blockOf, titleOf, diff, addLink, addPhone, addWhatsApp, addCopy };
   if (typeof module !== 'undefined') module.exports = api; else root.KbEditor = api;
 })(this);
 </script>
@@ -1002,9 +1015,47 @@ function declaredNodes(text) {
   return nodes;
 }
 
-// Until the content declares its phones, a section without any is still guessed from its text.
+// A declared text to copy, as [name](copy:value): the name on one side, the value to tap on the other.
+const COPY = /(?:^[•*-][ \t]*)?\[([^\]\n]+)\]\(copy:([^\s()]+)\)\.?/m;
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>';
+
+function copyRow(name, stored) {
+  let value = stored;
+  try { value = decodeURIComponent(stored); } catch { /* typed by hand: copied as it is */ }
+  const button = element('button', { type: 'button', className: 'phone copy' });
+  const shown = element('span', { textContent: value });
+  button.innerHTML = COPY_ICON;
+  button.append(shown);
+  button.setAttribute('aria-label', `העתקת ${name}: ${value}`);
+  let timer;
+  button.addEventListener('click', async () => {
+    let said = 'הועתק ✓';
+    try { await navigator.clipboard.writeText(value); } catch { said = 'לא הועתק, אפשר לסמן ידנית'; }
+    shown.textContent = said;
+    clearTimeout(timer);
+    timer = setTimeout(() => { shown.textContent = value; }, 1500);
+  });
+  const row = element('span', { className: 'phone-row' });
+  row.append(element('span', { textContent: name }), button);
+  return row;
+}
+
+// Texts to copy are taken out first, so a number inside one is never read as a phone.
 function contentNodes(text) {
-  if (text.includes('](tel:')) return declaredNodes(text);
+  const parts = text.split(COPY); // text, name, value, text...
+  const guess = !text.includes('](tel:');
+  const nodes = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    const plain = parts[i].replace(/^\n|\n$/g, '');
+    if (plain) nodes.push(...phoneNodes(plain, guess));
+    if (i + 2 < parts.length) nodes.push(copyRow(parts[i + 1], parts[i + 2]));
+  }
+  return nodes;
+}
+
+// Until the content declares its phones, a section without any is still guessed from its text.
+function phoneNodes(text, guess) {
+  if (!guess) return declaredNodes(text);
   const nodes = [];
   let plain = [];
   const flush = () => { if (plain.length) nodes.push(...withPhones(plain.join('\n'))); plain = []; };
@@ -1033,6 +1084,113 @@ function card(section, open) {
 
 return { card, appLinks };
 })();
+</script>
+<script>
+'use strict';
+// Editing with an outside LLM: the file that is downloaded for it (instructions, then the
+// content), and what comes back, read as changes to single topics. A topic it leaves out is
+// left as it is, so nothing is deleted by omission.
+(function (root) {
+  const MARKER = '===== מכאן מתחיל התוכן =====';
+
+  const guide = categories => `# הנחיות לעריכת התוכן של דיירי הבניין
+
+אתה עורך את מאגר המידע שדיירים מחפשים בו. התוכן נמצא אחרי השורה "${MARKER}".
+
+## מה להחזיר
+- רק את הנושאים ששינית או הוספת, כל נושא בשלמותו, בתוך בלוק קוד אחד ובלי שום טקסט אחר בתוך הבלוק.
+- לא להחזיר את ההנחיות ולא נושאים שלא השתנו.
+- אי אפשר למחוק נושא או לשנות כותרת. אם צריך, לכתוב זאת מחוץ לבלוק הקוד, והעורך יעשה זאת ידנית.
+
+## כללים
+- לא להמציא עובדות, מספרים או קישורים. אם חסר מידע, לשאול.
+- לשנות רק את מה שהתבקש.
+- כתיבה קצרה וברורה בעברית.
+
+## מבנה של נושא
+## כותרת
+נושא: קטגוריה
+מילים: מילים שדיירים עשויים לחפש, מופרדות בפסיק
+שורות התוכן.
+
+- הכותרת ייחודית. לנושא קיים להשאיר אותה בדיוק כמו שהיא.
+- הקטגוריות הקיימות: ${categories.join(', ')}. קטגוריה חדשה רק אם התבקש.
+- בתוך התוכן אין שורות שמתחילות ב-#.
+
+## שורות מיוחדות
+כל אחת בשורה משלה, בדיוק בצורה הזו, בלי רווח בין ] לבין (:
+- טלפון (כפתור חיוג): [שם](tel:050-0000000)
+- ווצאפ לאדם (מספר בינלאומי, בלי + ובלי 0 בהתחלה): [שם](https://wa.me/972500000000)
+- קבוצת ווצאפ: [שם](https://chat.whatsapp.com/קוד-ההזמנה)
+- טקסט להעתקה בלחיצה (סיסמה, חשבון): [שם](copy:Sample%201234)
+  בערך להעתקה: רווח = %20, ( = %28, ) = %29, [ = %5B, ] = %5D, % = %25
+- קישור (כפתור), רק https: [טקסט הכפתור](https://example.com)
+
+${MARKER}
+`;
+
+  const exportFile = (kb, categories) => `${guide(categories)}\n${kb}`;
+
+  const DECLARED = /\[[^\]\n]+\]\((?:https:\/\/[^\s)]+|tel:\*?[\d-]+|copy:[^\s()]+)\)/g;
+
+  // The topics in what was pasted: the code blocks if there are any, and never the instructions.
+  function blocksOf(pasted) {
+    let text = String(pasted || '').replace(/\r\n/g, '\n');
+    const fenced = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map(match => match[1]);
+    if (fenced.length) text = fenced.join('\n');
+    const start = text.lastIndexOf(MARKER);
+    if (start >= 0) text = text.slice(start + MARKER.length);
+    return text.split(/^(?=##\s)/m).map(part => part.trim()).filter(part => /^##\s/.test(part));
+  }
+
+  function fields(block) {
+    const lines = block.split('\n');
+    const meta = name => {
+      const line = lines.find(entry => entry.startsWith(`${name}:`));
+      return line === undefined ? undefined : line.slice(name.length + 1).trim();
+    };
+    return {
+      title: lines[0].replace(/^##\s+(\d+\.\s*)?/, '').trim(),
+      topic: meta('נושא'),
+      words: meta('מילים'),
+      text: lines.slice(1).filter(line => !/^(מילים|נושא):/.test(line)).join('\n').trim()
+    };
+  }
+
+  // { changes, problems }: what would be published, and what has to be fixed first.
+  function read(kb, pasted) {
+    const current = new Map(blocksOf(kb).map(block => [fields(block).title, fields(block)]));
+    const changes = [];
+    const problems = [];
+    const seen = new Set();
+    for (const block of blocksOf(pasted)) {
+      const next = fields(block);
+      if (seen.has(next.title)) problems.push(`הכותרת "${next.title}" מופיעה פעמיים בהדבקה.`);
+      seen.add(next.title);
+      // A declaration written wrongly would reach the resident as raw text.
+      if (/\b(tel|copy):/.test(next.text.replace(DECLARED, ''))) problems.push(`בנושא "${next.title}" יש שורת טלפון או העתקה שלא כתובה נכון.`);
+      const old = current.get(next.title);
+      const section = {
+        title: next.title,
+        topic: next.topic ?? old?.topic ?? 'כללי',
+        words: next.words ?? old?.words ?? '',
+        text: next.text
+      };
+      if (old && section.topic === (old.topic ?? '') && section.words === (old.words ?? '') && section.text === old.text) continue;
+      changes.push({ action: old ? 'update' : 'add', target: old ? next.title : undefined, section });
+    }
+    return { changes, problems, found: seen.size };
+  }
+
+  // The content of a downloaded file, without the instructions; any other text as it is.
+  function contentOf(text) {
+    const start = String(text).lastIndexOf(MARKER);
+    return start < 0 ? String(text) : String(text).slice(start + MARKER.length).trim();
+  }
+
+  const api = { exportFile, contentOf, read, MARKER };
+  if (typeof module !== 'undefined') module.exports = api; else root.KbGuide = api;
+})(this);
 </script>
 <script>
 'use strict';
@@ -1313,8 +1471,8 @@ const LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5
 
 // The content box, with the button that adds a link at its bottom.
 function contentField(area) {
-  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור, טלפון או ווצאפ', onclick: () => linkDialog(area) });
-  tool.dataset.tip = 'הוסף קישור, טלפון או ווצאפ';
+  const tool = el('button', { type: 'button', className: 'link-tool', ariaLabel: 'הוסף קישור, טלפון, ווצאפ או העתקה', onclick: () => linkDialog(area) });
+  tool.dataset.tip = 'הוסף קישור, טלפון, ווצאפ או העתקה';
   tool.innerHTML = LINK_ICON;
   return el('div', { className: 'field' }, el('label', { htmlFor: area.id }, el('span', { textContent: 'תוכן' })),
     el('div', { className: 'with-tool' }, area, tool));
@@ -1332,7 +1490,8 @@ function linkDialog(area) {
     link: { name: 'קישור', label: 'טקסט הכפתור', address: 'קישור', inputMode: 'url', placeholder: 'https://', add: KbEditor.addLink },
     phone: { name: 'טלפון', label: 'שם', address: 'מספר טלפון', inputMode: 'tel', placeholder: '077-000-0000', add: KbEditor.addPhone },
     // A group is a link and a person is a number, so the keyboard stays the full one.
-    whatsapp: { name: 'ווצאפ', label: 'שם או טקסט הכפתור', address: 'מספר טלפון או קישור לקבוצה', inputMode: 'url', placeholder: '050-000-0000', add: KbEditor.addWhatsApp }
+    whatsapp: { name: 'ווצאפ', label: 'שם או טקסט הכפתור', address: 'מספר טלפון או קישור לקבוצה', inputMode: 'url', placeholder: '050-000-0000', add: KbEditor.addWhatsApp },
+    copy: { name: 'העתקה', label: 'שם', address: 'הטקסט להעתקה', inputMode: 'text', placeholder: '', add: KbEditor.addCopy }
   };
   let chosen = KINDS.link;
   const kind = option => {
@@ -1554,7 +1713,6 @@ async function copyText(text) {
 }
 
 function copyRow(code, ...extra) {
-  const failed = note('', 'bad');
   const copy = button('', async () => {
     if (!await copyText(code)) { failed.textContent = 'לא הצלחתי להעתיק. אפשר לסמן ולהעתיק ידנית.'; return; }
     failed.textContent = '';
@@ -1637,6 +1795,83 @@ async function residentCodeScreen(message) {
 }
 
 // All the content as one text: kept aside as a backup, and pasted in the first time.
+function download(name, content) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+  const link = el('a', { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// The topics an LLM returned, one "before and after" each, then published one by one through
+// the ordinary publish, so each is in the history and can be undone.
+function pastedPreview(data, changes) {
+  if (!token) return login();
+  verify();
+  let kb = data.kb;
+  const steps = changes.map(change => {
+    const before = change.action === 'add' ? '' : KbEditor.blockOf(kb, change.target);
+    kb = KbEditor.applyChange(kb, { ...change, baseVersion: KbEditor.version(kb) });
+    return { change, before, after: KbEditor.blockOf(kb, change.section.title) };
+  });
+  const problem = note('', 'bad');
+  const confirm = button(changes.length === 1 ? 'פרסום שינוי אחד' : `פרסום ${changes.length} שינויים`, async () => {
+    let published = 0;
+    let current = data.kb;
+    try {
+      await whileBusy(view, async () => {
+        for (const { change } of steps) {
+          const next = { ...change, baseVersion: KbEditor.version(current) };
+          if (!await publish(next)) break;
+          current = KbEditor.applyChange(current, next);
+          published += 1;
+        }
+      });
+      if (published === steps.length) {
+        flash = 'פרסמתי 🎉 הדיירים יראו את זה תוך כ-10 דקות.';
+        return nav.unwind(0, home);
+      }
+      problem.textContent = `פורסמו ${published} מתוך ${steps.length}. כדאי לחזור לרשימה ולהדביק שוב את מה שנשאר.`;
+    } catch (error) {
+      problem.textContent = `פורסמו ${published} מתוך ${steps.length}. ${error.message}`;
+    }
+    // What was published has moved the content on, so this screen cannot be sent again.
+    if (published) confirm.remove();
+  }, 'wide main');
+  show(heading('לפני פרסום'),
+    ...steps.flatMap(({ change, before, after }) => [
+      note(`${change.action === 'add' ? 'נושא חדש' : 'עדכון'}: ${change.section.title}`, 'count'),
+      diffBox(before, after, { whole: true })
+    ]),
+    problem, confirm, button('חזרה לתיקון', () => nav.back()));
+}
+
+function llmEditing(data) {
+  // One file is both the backup and what an LLM is given.
+  const save = button('הורדת גיבוי', () => {
+    const topics = [...new Set(data.sections.map(section => section.topic).filter(Boolean))];
+    download(`tamari7-kb-${dayOf(new Date()).replace(/\//g, '-')}.md`, KbGuide.exportFile(data.kb, topics));
+  });
+  const pasted = el('textarea', { rows: 6, dir: 'auto' });
+  const problem = note('', 'bad');
+  const form = el('form', {}, field('הנושאים שה-LLM החזיר', pasted), problem, submit('בדיקה לפני פרסום'));
+  form.onsubmit = event => {
+    event.preventDefault();
+    const { changes, problems, found } = KbGuide.read(data.kb, pasted.value);
+    if (!found) problems.push('לא מצאתי נושאים. כל נושא מתחיל בשורה "## כותרת".');
+    else if (!problems.length && !changes.length) problems.push('אין שינוי לעומת התוכן הקיים.');
+    let next = data.kb;
+    try {
+      for (const change of problems.length ? [] : changes) next = KbEditor.applyChange(next, { ...change, baseVersion: KbEditor.version(next) });
+      if (!problems.length) problems.push(...KbValidate.validate(next, { allowPersonal: true }));
+    } catch (error) { problems.push(error.message); }
+    problem.textContent = problems.join(' ');
+    if (!problems.length) nav.push(() => pastedPreview(data, changes));
+  };
+  return el('div', {}, save, note('הקובץ כולל את כל התוכן, עם טלפונים וסיסמאות. לעריכה עם LLM מצרפים אותו לצ׳אט ומדביקים כאן את מה שחזר.'), form);
+}
+
 async function backupScreen(message) {
   if (!token) return login();
   fresh = null;
@@ -1645,25 +1880,21 @@ async function backupScreen(message) {
   const data = await fetched(backupScreen, load);
   if (!data) return;
   const failed = note('', 'bad');
-  const copy = button('העתקת גיבוי', async () => {
-    const done = await copyText(data.kb);
-    copy.textContent = done ? 'הועתק' : 'ההעתקה נכשלה';
-  });
   const text = el('textarea', { rows: 8, dir: 'auto' });
   const problem = note('', 'bad');
   const replace = submit('טעינה במקום התוכן הקיים');
-  const form = el('form', {}, field('תוכן להדבקה (כל נושא מתחיל בשורה "## כותרת")', text), problem, replace);
+  const form = el('form', {}, field('קובץ גיבוי או תוכן להדבקה (כל נושא מתחיל בשורה "## כותרת")', text), problem, replace);
   form.onsubmit = async event => {
     event.preventDefault();
     if (!text.value.trim()) return;
     if (!window.confirm('כל התוכן הקיים יוחלף, וההיסטוריה תימחק. להמשיך?')) return;
     try {
-      if (await whileBusy(form, () => confirmed('import', { kb: text.value, baseVersion: data.version }))) return backupScreen('החלפתי את התוכן ✓');
+      if (await whileBusy(form, () => confirmed('import', { kb: KbGuide.contentOf(text.value), baseVersion: data.version }))) return backupScreen('החלפתי את התוכן ✓');
     } catch (error) { problem.textContent = error.message; }
   };
   show(heading('גיבוי וטעינה'), typeof message === 'string' && note(message, 'good'),
     note(data.sections.length + ' נושאים. כדאי לשמור מדי פעם עותק של התוכן.'),
-    data.sections.length && copy, failed, form);
+    data.sections.length > 0 && llmEditing(data), heading('טעינת כל התוכן'), form);
   tabs(backupScreen);
 }
 

@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-jVZP7tQ/R/33L88KKDVZd2DwcinojKnpU87sr2ToGaY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-zy8ZZqcUBG/t6bHIGRbxKosw02jY5Mxqwu6H+mEo02Q='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-7lIBEe3RqQVF566KaT1xDF7wdVf2SITcOsaSZ/8OBvA=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-IZS4KqPQxntYE6C4jj1IJvfwEQ6YzHZUblIbznJXde8=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-uTHTJMC/WTtfSRdP5E82cZLi/oiMDtfge1qoZbytPPQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -338,7 +338,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .admin small.marks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-block-start: 2px; }
 .admin .marks span { display: inline-flex; align-items: center; gap: 3px; }
 .admin .row.tap .marks svg { width: 12px; height: 12px; }
-.tip { position: fixed; z-index: 10; max-width: calc(100vw - 16px); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--composer); color: var(--text); font-size: 12px; box-shadow: 0 6px 18px var(--shadow-deep); }
 
 /* Sign-in, residents and admin alike: a code and a button, low enough for a thumb. */
 #login:not([hidden]), .admin:has(> .login-form) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
@@ -371,7 +370,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 /* Every press answers at once, in the same purple as a row in the list. */
 .logout:active, .theme-toggle:active, .menu:active, .topics button:active, .tabs button:active, .admin .wide:active:not(:disabled), .admin .small:active { background: var(--send-button); color: var(--on-accent); }
 .admin .main:active:not(:disabled), .login-form .enter:active:not(:disabled), .fab:active, .action:active { background: var(--accent-press); transform: scale(.97); }
-.icon-button:active, .reveal .eye:active, .admin .marks span:active { border-radius: 999px; background: var(--press); color: var(--text); }
+.icon-button:active, .reveal .eye:active { border-radius: 999px; background: var(--press); color: var(--text); }
 .link-tool:active { background: var(--send-button); color: var(--on-accent); }
 .feedback:active, .admin summary:active, .results summary:active { color: var(--accent-text); }
 
@@ -429,6 +428,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .theme-toggle { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
 .theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .logout[hidden] + .theme-toggle { margin-inline-start: auto; }
+.phone.copy { max-width: 70%; border: 0; font: inherit; font-weight: 700; text-align: start; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.phone.copy svg { flex: none; }
 .phone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .phone:active { background: var(--accent-press); transform: scale(.97); }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 6px; border-block-end: 1px solid var(--hairline); line-height: 1.4; }
@@ -459,6 +460,20 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .search-region, .admin, #login, .shade { scrollbar-width: none; }
 .search-region::-webkit-scrollbar, .admin::-webkit-scrollbar, #login::-webkit-scrollbar, .shade::-webkit-scrollbar { display: none; }
 .busy input, .busy textarea, .busy select { opacity: .55; }
+/* The topics folded by category. */
+.admin .group-toggle { display: block; margin-block-end: 8px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.admin .group-toggle[aria-pressed="true"] { border-color: var(--send-button); background: var(--send-button); color: var(--on-accent); }
+/* A category is a tinted bar; its topics are flat lines, set in and tied to it by a rule. */
+.admin .group { margin-block-end: 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.admin .group summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px; background: var(--tile-bg); color: var(--tile-text); font-size: 17px; font-weight: 700; list-style: none; }
+.admin .group summary::-webkit-details-marker { display: none; }
+.admin .group summary::after { content: ''; flex: none; width: 11px; height: 11px; margin-inline-end: 4px; border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
+.admin .group[open] summary::after { transform: translateY(3px) rotate(225deg); }
+.admin .group .row.tap { width: calc(100% - 18px); margin: 0; margin-inline-start: 18px; border: 0; border-inline-start: 3px solid var(--tile-text); border-block-end: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 15px; }
+.admin .group .row.tap:last-child { border-block-end: 0; }
+.admin .group .row.tap > svg { display: none; }
+.admin .group .row.tap.pressed { background: var(--send-button); }
+.admin .row small:empty { display: none; }
 /* A narrow phone: the title gives way so both header buttons stay whole. */
 @media (max-width: 380px) { .topbar, .shell:has(> #app) .topbar { gap: 8px; } .topbar h1, .shell:has(> #app) .topbar h1 { font-size: 21px; } }
 </style>
@@ -819,9 +834,47 @@ function declaredNodes(text) {
   return nodes;
 }
 
-// Until the content declares its phones, a section without any is still guessed from its text.
+// A declared text to copy, as [name](copy:value): the name on one side, the value to tap on the other.
+const COPY = /(?:^[•*-][ \t]*)?\[([^\]\n]+)\]\(copy:([^\s()]+)\)\.?/m;
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>';
+
+function copyRow(name, stored) {
+  let value = stored;
+  try { value = decodeURIComponent(stored); } catch { /* typed by hand: copied as it is */ }
+  const button = element('button', { type: 'button', className: 'phone copy' });
+  const shown = element('span', { textContent: value });
+  button.innerHTML = COPY_ICON;
+  button.append(shown);
+  button.setAttribute('aria-label', `העתקת ${name}: ${value}`);
+  let timer;
+  button.addEventListener('click', async () => {
+    let said = 'הועתק ✓';
+    try { await navigator.clipboard.writeText(value); } catch { said = 'לא הועתק, אפשר לסמן ידנית'; }
+    shown.textContent = said;
+    clearTimeout(timer);
+    timer = setTimeout(() => { shown.textContent = value; }, 1500);
+  });
+  const row = element('span', { className: 'phone-row' });
+  row.append(element('span', { textContent: name }), button);
+  return row;
+}
+
+// Texts to copy are taken out first, so a number inside one is never read as a phone.
 function contentNodes(text) {
-  if (text.includes('](tel:')) return declaredNodes(text);
+  const parts = text.split(COPY); // text, name, value, text...
+  const guess = !text.includes('](tel:');
+  const nodes = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    const plain = parts[i].replace(/^\n|\n$/g, '');
+    if (plain) nodes.push(...phoneNodes(plain, guess));
+    if (i + 2 < parts.length) nodes.push(copyRow(parts[i + 1], parts[i + 2]));
+  }
+  return nodes;
+}
+
+// Until the content declares its phones, a section without any is still guessed from its text.
+function phoneNodes(text, guess) {
+  if (!guess) return declaredNodes(text);
   const nodes = [];
   let plain = [];
   const flush = () => { if (plain.length) nodes.push(...withPhones(plain.join('\n'))); plain = []; };
@@ -932,7 +985,7 @@ function peek(node) {
   const open = () => { node.classList.remove('peek'); more.remove(); };
   text.after(more);
   node.addEventListener('click', event => {
-    if (!node.classList.contains('peek') || event.target.closest('a')) return;
+    if (!node.classList.contains('peek') || event.target.closest('a, button')) return;
     event.preventDefault(); // The title shows the rest instead of closing the card.
     open();
   });
