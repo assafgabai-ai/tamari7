@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-Cm0hX4Bfh8HewVias6XhJKDZgpgLChOvuH6EwsO/2rE=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-e7m0l//Q87NdohyM1ZWPZwQVLXZu2xXcylyho1r7QLo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -424,6 +424,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .wrong .failed:empty { display: none; }
 .report-info { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-block-start: 8px; }
 .report-info .quiet-link { align-self: flex-start; }
+.card.peek .report-info { display: none; } /* Nothing to correct before it was read. */
 .report-info label { display: flex; flex-direction: column; gap: 6px; }
 .report-info textarea { width: 100%; padding: 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--composer); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
 .report-info small { color: var(--muted); font-size: 12px; }
@@ -521,7 +522,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 
   function words(value) {
     let text = String(value || '').normalize('NFKC').toLocaleLowerCase()
-      .replace(/['׳’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      .replace(/['׳’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+      .replace(/יי/g, 'י').replace(/וו/g, 'ו'); // "חנייה" and "חניה" are the same word.
     for (const [pattern, replacement] of PHRASES) text = text.replace(pattern, replacement);
     return text.split(' ').filter(word => word.length > 1);
   }
