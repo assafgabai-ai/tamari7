@@ -40,7 +40,7 @@
   });
 })();
 </script>
-  <title>תמרי'ס | מידע ונהלים בבניין</title>
+  <title>תמרי'ס | מידע לדיירים</title>
   <style>
 /* What the pages share. Colours come from the tokens in prototype.css. */
 html { font-family: system-ui, "Noto Sans Hebrew", "Segoe UI", Arial, sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; font-weight: 400; }
@@ -394,6 +394,9 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .topics .back { flex: 0 0 100%; min-height: 44px; padding-inline: 4px; border: 0; background: none; font-size: 18px; font-weight: 700; text-align: start; }
 .topics .back::before { content: "→"; margin-inline-end: 10px; }
 
+/* The app's name, over the title of both pages. */
+.topbar .eyebrow { color: var(--text); font-size: 17px; font-weight: 700; line-height: 1.2; }
+
 /* The residents' title stays on one line beside the sign-out button. */
 .shell:has(> #app) .topbar h1 { font-size: 24px; font-weight: 700; white-space: nowrap; }
 
@@ -507,7 +510,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div><p class="eyebrow">תמרי'ס 🌴</p><h1>מידע ונהלים בבניין</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button><button id="theme" class="theme-toggle" type="button"></button></header>
+    <header class="topbar"><div class="brand-mark" aria-hidden="true">🌴</div><div><p class="eyebrow">תמרי'ס</p><h1>מידע לדיירים</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button><button id="theme" class="theme-toggle" type="button"></button></header>
     <section id="login" aria-labelledby="login-title">
       <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input type="text" name="username" autocomplete="username" value="דייר" hidden><input id="access-code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p></form>
     </section>
