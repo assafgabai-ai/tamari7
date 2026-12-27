@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-e7m0l//Q87NdohyM1ZWPZwQVLXZu2xXcylyho1r7QLo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-rsuBL6j3ggdOBJigTCoGPkEzky5bUsyr0DEcwvSr/Ew=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -438,6 +438,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .phone.whatsapp { background: var(--whatsapp); }
 .phone.whatsapp:active { background: var(--whatsapp); }
 .phone .whatsapp-icon { margin: 0; }
+.card p .phone.whatsapp { padding: 3px 11px; vertical-align: middle; white-space: normal; margin: 2px; }
+.phone.whatsapp.named { direction: rtl; }
 /* Next to the way out; alone, it takes its place at the end of the header. */
 .theme-toggle { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
 .theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -553,18 +555,22 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     return until && until.split('/').reverse().join('-') < today(now) ? 'expired' : '';
   }
 
+  const WHATSAPP = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i;
+
   function parse(kb) {
     return String(kb).replace(/\r\n/g, '\n').split(/^(?=##\s)/m).map(part => part.trim()).filter(part => /^##\s/.test(part)).map(part => {
       const [first, ...rest] = part.split('\n');
       const raw = rest.join('\n').trim();
       const meta = Object.fromEntries([...raw.matchAll(META)].map(m => [m[1], m[2].trim()]));
       const body = raw.replace(META, '').trim();
-      const links = [...body.matchAll(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g)].map(m => ({ label: m[1], url: m[2] }));
+      // WhatsApp buttons stay where they were written, and need no name. Other links leave the text.
+      const links = [...body.matchAll(/\[([^\]\n]*)\]\((https:\/\/[^\s)]+)\)/g)].map(m => ({ label: m[1], url: m[2] }))
+        .filter(link => link.label || WHATSAPP.test(link.url));
       const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
-      const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
+      const text = body.replace(/\[[^\]]+\]\((https:\/\/[^\s)]+)\)/g, (all, url) => WHATSAPP.test(url) ? all : '').trim();
       const keywords = meta['מילים'] || '';
       return { title, topic: meta['נושא'] || '', keywords, body, text, links, until: meta['תוקף'] || '', hidden: meta['מוסתר'] === 'כן',
-        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(topic:[^()\n]+\)/g, ']').replace(/\]\(tel:/g, '](')).map(inflections) };
+        titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(https:\/\/(chat\.whatsapp\.com|wa\.me)\/[^\s)]*\)/gi, ']').replace(/\]\(topic:[^()\n]+\)/g, ']').replace(/\]\(tel:/g, '](')).map(inflections) };
     });
   }
 
@@ -813,19 +819,28 @@ function bubble(number) {
 }
 const withPhones = text => text.split(PHONE).map((part, index) => index % 2 ? bubble(part) : part);
 
-// A WhatsApp link to a number is a contact, shown like a phone; a group invitation stays a button.
+// WhatsApp buttons sit where they were declared, also inside a sentence, as [name](https://wa.me/…).
+// With a name the button shows it; without one, the number.
 const WHATSAPP_NUMBER = /^https:\/\/wa\.me\/(\d{8,15})\/?$/i;
-function whatsappRow({ label, url }) {
-  const full = url.match(WHATSAPP_NUMBER)[1];
-  const local = full.startsWith('972') ? `0${full.slice(3)}` : '';
-  const shown = local ? local.replace(/^(0(?:[57]\d|\d))(\d{7})$/, '$1-$2') : `+${full}`;
-  const link = element('a', { className: 'phone whatsapp', href: url, target: '_blank', rel: 'noopener noreferrer' });
-  link.setAttribute('aria-label', `ווצאפ אל ${label}: ${shown}`);
+const WHATSAPP_DECLARED = /\[([^\]\n]*)\]\((https:\/\/(?:chat\.whatsapp\.com|wa\.me)\/[^\s)]*)\)/gi;
+function whatsappBubble(label, url) {
+  const full = url.match(WHATSAPP_NUMBER)?.[1];
+  const number = !full ? '' : full.startsWith('972') ? `0${full.slice(3)}`.replace(/^(0(?:[57]\d|\d))(\d{7})$/, '$1-$2') : `+${full}`;
+  const link = element('a', { className: `phone whatsapp${label ? ' named' : ''}`, href: url, target: '_blank', rel: 'noopener noreferrer' });
+  link.setAttribute('aria-label', `ווצאפ: ${label || number}`);
   link.innerHTML = WHATSAPP_ICON;
-  link.append(shown);
-  const row = element('span', { className: 'phone-row' });
-  row.append(element('span', { textContent: label }), link);
-  return row;
+  link.append(label || number || 'ווצאפ');
+  return link;
+}
+
+// The buttons wait behind a mark while the rest of the text is read, then take its place.
+function placeButtons(root, buttons) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const marked = [];
+  while (walker.nextNode()) if (walker.currentNode.data.includes('\uE000')) marked.push(walker.currentNode);
+  for (const node of marked) {
+    node.replaceWith(...node.data.split(/\uE000(\d+)\uE001/).map((part, index) => index % 2 ? whatsappBubble(...buttons[part]) : part));
+  }
 }
 
 // A list of numbers is shown as one column: who answers on one side, the bubble on the other.
@@ -980,11 +995,13 @@ function phoneNodes(text, guess) {
 function card(section, open, follow = () => null) {
   const node = element('details', { className: 'card', open });
   const text = element('p');
-  const numbers = section.links.filter(link => WHATSAPP_NUMBER.test(link.url));
-  text.append(...contentNodes(section.text, follow), ...numbers.map(whatsappRow));
+  const buttons = [];
+  const marked = section.text.replace(WHATSAPP_DECLARED, (all, label, url) => `\uE000${buttons.push([label, url]) - 1}\uE001`);
+  text.append(...contentNodes(marked, follow));
+  placeButtons(text, buttons);
   node.append(element('summary', { textContent: section.title }), text);
   // The first link is the button; the others stay in reach without competing with it.
-  const links = section.links.filter(link => !numbers.includes(link)).flatMap(appLinks);
+  const links = section.links.filter(link => !/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i.test(link.url)).flatMap(appLinks);
   for (const link of links.slice(1)) link.className = 'quiet-link';
   node.append(...links);
   return node;
