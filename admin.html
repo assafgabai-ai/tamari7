@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-rsuBL6j3ggdOBJigTCoGPkEzky5bUsyr0DEcwvSr/Ew=' 'sha256-5xuQTbA4WmKrZQbW5R8ZGqpR4/Gwyw515RF3HZT6T28=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-MwRTdepAOwsVJ+QWnd5MYgBbAoJG4MuJgVLKRBvaXUs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-5xuQTbA4WmKrZQbW5R8ZGqpR4/Gwyw515RF3HZT6T28=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-MwRTdepAOwsVJ+QWnd5MYgBbAoJG4MuJgVLKRBvaXUs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -1228,6 +1228,18 @@ function phoneNodes(text, guess) {
   return nodes;
 }
 
+// Two stores are one app for two devices: a phone gets only its own, under the app's name.
+// A computer, or a phone with no link of its own, gets every link, as equal buttons.
+const storeOf = url => /^https:\/\/play\.google\.com\/store\//.test(url) ? 'android'
+  : /^https:\/\/(apps|itunes)\.apple\.com\//.test(url) ? 'ios' : '';
+function forDevice(links) {
+  const device = /Android/.test(navigator.userAgent) ? 'android'
+    : /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios' : '';
+  if (!device || !links.some(link => storeOf(link.url) === device)) return links;
+  return links.filter(link => [device, ''].includes(storeOf(link.url))).map(link => storeOf(link.url)
+    ? { ...link, label: link.label.replace(/ ל-?(אנדרואיד|אייפון|Android|iPhone)$/i, '') } : link);
+}
+
 function card(section, open, follow = () => null) {
   const node = element('details', { className: 'card', open });
   const text = element('p');
@@ -1237,9 +1249,14 @@ function card(section, open, follow = () => null) {
   placeButtons(text, buttons);
   node.append(element('summary', { textContent: section.title }), text);
   // The first link is the button; the others stay in reach without competing with it.
-  const links = section.links.filter(link => !/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i.test(link.url)).flatMap(appLinks);
-  for (const link of links.slice(1)) link.className = 'quiet-link';
-  node.append(...links);
+  const links = forDevice(section.links.filter(link => !/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i.test(link.url)));
+  const linkNodes = links.flatMap((link, index) => {
+    const nodes = appLinks(link);
+    if (index && !storeOf(link.url)) for (const node of nodes) node.className = 'quiet-link';
+    else for (const node of nodes.slice(1)) node.className = 'quiet-link';
+    return nodes;
+  });
+  node.append(...linkNodes);
   return node;
 }
 
