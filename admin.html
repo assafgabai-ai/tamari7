@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-iueiHGzKO0JJ5JWWZlQu1mvHpWVpMplpBttJYhc/2+A=' 'sha256-US5Rv7TDd6c5mY5a+m8Z/VU+EZRxW9YToJtf8HdJFxA=' 'sha256-LgHwzJKGNu3Gy/ezXyf5Zarq9E4YpogpKwdC2BpDJTY=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-xdlhnOPh0KVI922GnIFstts30q9KTKN50MW7JMG0Pqs=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-TYVZKrCw4WraKRnFvR7uERBoBTMSXkHAza8Hoqnjlxs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-iueiHGzKO0JJ5JWWZlQu1mvHpWVpMplpBttJYhc/2+A=' 'sha256-US5Rv7TDd6c5mY5a+m8Z/VU+EZRxW9YToJtf8HdJFxA=' 'sha256-LgHwzJKGNu3Gy/ezXyf5Zarq9E4YpogpKwdC2BpDJTY=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-xdlhnOPh0KVI922GnIFstts30q9KTKN50MW7JMG0Pqs=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-mnKfW3V7+0zrp3gZGJUcAMij2Kw+pd/LO8+ZFDD0xnI='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -1379,7 +1379,7 @@ function openTab(target) {
   else nav.push(target);
 }
 function tabs(active) {
-  const items = [['נושאים', home], ['שינויים', historyScreen], me.owner && ['עורכים', editorsScreen], me.owner && ['כניסת דיירים', residentCodeScreen], me.owner && ['גיבוי וטעינה', backupScreen]];
+  const items = [['נושאים', home], ['שינויים', historyScreen], me.owner && ['משתמשים', usersScreen], me.owner && ['גיבוי וטעינה', backupScreen]];
   tabBar.replaceChildren(...items.filter(Boolean).map(([label, target]) => {
     const tab = button(label, guard(() => openTab(target)), '');
     if (target === active) tab.ariaCurrent = 'page';
@@ -1434,8 +1434,9 @@ function verify() { if (token) api('me').catch(() => {}); }
 
 function login(message) {
   if (token) return; // Forward after signing in changes nothing.
-  // Its own user name keeps this password apart from the residents' one in the browser.
-  const user = el('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'ניהול', hidden: true });
+  // Its own user name keeps this password apart from the residents' one in the browser. The owner
+  // gets another one once the server says who came in, so one phone can keep both codes.
+  const user = el('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'עורך תוכן', hidden: true });
   const code = el('input', { id: 'code', name: 'password', type: 'password', autocomplete: 'current-password', autocapitalize: 'off', spellcheck: false, maxLength: 64, required: true });
   const enter = el('button', { type: 'submit', textContent: 'כניסה', className: 'enter' });
   const form = el('form', { className: 'login-form' }, el('label', { htmlFor: 'code', textContent: 'הקוד האישי שלך' }), user, code, enter, message && note(message, 'bad'));
@@ -1450,6 +1451,8 @@ function login(message) {
         token = (await api('login', { kind: 'admin', code: code.value })).token;
         me = await api('me');
       });
+      // Set while the form is still on the page: the browser saves what it holds when it goes.
+      user.value = me.owner ? 'אדמין' : 'עורך תוכן';
       keep(token);
       logout.hidden = false;
       nav.unwind(0, home);
@@ -1849,31 +1852,37 @@ function copyRow(code, ...extra) {
 }
 const codeLine = code => copyRow(code, el('small', { textContent: 'מוצג רק עכשיו.' }));
 
-async function editorsScreen(message) {
+// Everyone who can come in: the residents' shared code, always on screen, the editors and the owner.
+async function usersScreen(problem, done) {
   if (!token) return login();
-  show(heading('עורכים'));
-  tabs(editorsScreen);
-  const list = await fetched(editorsScreen, () => api('editors').then(answer => answer.items), listSkeleton());
-  if (!list) return;
+  show(heading('משתמשים'));
+  tabs(usersScreen);
+  const data = await fetched(usersScreen, () => Promise.all([api('editors'), api('resident-code')]), listSkeleton());
+  if (!data) return;
+  const [{ items }, { code }] = data;
   const act = async (url, body) => {
     try {
       const result = await api(url, body);
       if (result.code) fresh = result;
-      editorsScreen();
-    } catch (error) { if (token) editorsScreen(error.message); }
+      usersScreen();
+    } catch (error) { if (token) usersScreen(error.message); }
   };
-  show(heading('עורכים'), typeof message === 'string' && note(message, 'bad'),
-    el('div', { className: 'row' }, el('span', {}, 'מנהל ראשי', el('small', { textContent: 'אי אפשר להשהות או למחוק' }))),
-    ...list.map(({ id, name, blocked }) => el('div', { className: 'row user' },
-      el('span', {}, name, el('small', { textContent: blocked ? 'מושהה' : 'פעיל', className: blocked ? 'bad' : '' })),
+  show(heading('משתמשים'), typeof problem === 'string' && note(problem, 'bad'), typeof done === 'string' && note(done, 'good'),
+    el('div', { className: 'row user' },
+      el('span', {}, 'דייר', el('small', { textContent: 'קוד אחד לכל הדיירים, לקריאה בלבד' })),
+      code ? copyRow(code) : el('small', { textContent: 'עוד לא נקבע קוד' }),
+      el('div', { className: 'pair' }, button('החלפת קוד', guard(() => nav.push(residentCodeScreen)), 'small'))),
+    ...items.map(({ id, name, blocked }) => el('div', { className: 'row user' },
+      el('span', {}, name, el('small', { textContent: blocked ? 'עורך תוכן · מושהה' : 'עורך תוכן · פעיל', className: blocked ? 'bad' : '' })),
       fresh?.id === id && codeLine(fresh.code),
       el('div', { className: 'pair' },
         button('החלפת קוד', () => act('editor-code', { id }), 'small'),
         button(blocked ? 'הפעלה מחדש' : 'השהיה', () => act('editor-block', { id, blocked: !blocked }), 'small'),
         button('מחיקה', () => {
           if (window.confirm(`למחוק את ${name}? הקוד יפסיק לעבוד.`)) act('editor-delete', { id });
-        }, 'small')))));
-  tabs(editorsScreen);
+        }, 'small')))),
+    el('div', { className: 'row' }, el('span', {}, 'מנהל ראשי', el('small', { textContent: 'אדמין · אי אפשר להשהות או למחוק' }))));
+  tabs(usersScreen);
   fab('הוספת עורך', guard(() => nav.push(addEditorScreen)));
 }
 
@@ -1885,21 +1894,15 @@ function addEditorScreen(message) {
     event.preventDefault();
     try {
       fresh = await whileBusy(form, () => api('editor-add', { name: name.value }));
-      nav.unwind(1, editorsScreen);
+      nav.unwind(1, usersScreen);
     } catch (error) { if (token) addEditorScreen(error.message); }
   };
   show(heading('עורך חדש'), form, typeof message === 'string' && note(message, 'bad'), button('חזרה', () => nav.back()));
 }
 
-async function residentCodeScreen(message) {
+function residentCodeScreen() {
   if (!token) return login();
-  fresh = null;
-  show(heading('כניסת דיירים'));
-  tabs(residentCodeScreen);
-  const current = await fetched(residentCodeScreen, () => api('resident-code'));
-  if (!current) return;
-  const code = el('input', { maxLength: 64, autocomplete: 'off', dir: 'auto',
-    placeholder: current.code ? 'לפחות 6 תווים' : 'עוד לא נקבע קוד' });
+  const code = el('input', { maxLength: 64, autocomplete: 'off', dir: 'auto', placeholder: 'לפחות 6 תווים' });
   const update = submit('החלפת הקוד');
   update.disabled = true;
   code.oninput = () => { update.disabled = !code.value.trim(); };
@@ -1908,14 +1911,12 @@ async function residentCodeScreen(message) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (!window.confirm('כל הדיירים ינותקו ויצטרכו להיכנס עם הקוד החדש. להמשיך?')) return;
-    try { await whileBusy(form, () => api('resident-code-set', { code: code.value })); residentCodeScreen('עדכנתי את הקוד 🔑 הדיירים ינותקו בבדיקה הבאה.'); }
-    catch (error) { problem.textContent = error.message; }
+    try {
+      await whileBusy(form, () => api('resident-code-set', { code: code.value }));
+      nav.unwind(1, () => usersScreen(null, 'עדכנתי את הקוד 🔑 הדיירים ינותקו בבדיקה הבאה.'));
+    } catch (error) { problem.textContent = error.message; }
   };
-  show(heading('כניסת דיירים'), note('קוד אחד לכל הדיירים, לקריאה בלבד.'),
-    typeof message === 'string' && note(message, 'good'),
-    current.code && el('div', { className: 'row user' }, el('small', { textContent: 'הקוד הנוכחי' }), copyRow(current.code)),
-    form);
-  tabs(residentCodeScreen);
+  show(heading('קוד חדש לדיירים'), form, button('חזרה', () => nav.back()));
 }
 
 // All the content as one text: kept aside as a backup, and pasted in the first time.
