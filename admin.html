@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-iueiHGzKO0JJ5JWWZlQu1mvHpWVpMplpBttJYhc/2+A=' 'sha256-US5Rv7TDd6c5mY5a+m8Z/VU+EZRxW9YToJtf8HdJFxA=' 'sha256-LgHwzJKGNu3Gy/ezXyf5Zarq9E4YpogpKwdC2BpDJTY=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-xdlhnOPh0KVI922GnIFstts30q9KTKN50MW7JMG0Pqs=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-mnKfW3V7+0zrp3gZGJUcAMij2Kw+pd/LO8+ZFDD0xnI='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-Cm0hX4Bfh8HewVias6XhJKDZgpgLChOvuH6EwsO/2rE=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-WWg8ku/ACCyh6id/jkgwyZKjEKnVk0y4I1rJKUVQykM=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-/Q4NPjJcG2tyMuAZ8yhjowq3visQ7g3abnmk+MGGwuo=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-q6w19MipjRKad5d/x0ClADU1artrKcia56oda+sCDEY='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -286,6 +286,9 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .icon-button:hover { background: var(--surface); color: var(--text); }
 .icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .admin small.bad { color: var(--danger); }
+.admin .row.tap.off { border-style: dashed; color: var(--muted); }
+.admin .check { display: flex; align-items: center; gap: 8px; margin-block-end: 10px; min-height: 40px; }
+.admin .check input { flex: none; width: 20px; height: 20px; margin: 0; padding: 0; }
 .admin h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
 .admin .field { display: block; margin-block-end: 10px; }
 .admin .field span { display: block; margin-block-end: 4px; color: var(--muted); font-size: 13px; }
@@ -419,6 +422,16 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .next .action { margin: 0; }
 .wrong .failed { color: var(--danger-soft); font-size: 14px; }
 .wrong .failed:empty { display: none; }
+.report-info { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-block-start: 8px; }
+.report-info .quiet-link { align-self: flex-start; }
+.report-info label { display: flex; flex-direction: column; gap: 6px; }
+.report-info textarea { width: 100%; padding: 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--composer); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
+.report-info small { color: var(--muted); font-size: 12px; }
+.report-info p { margin: 0; }
+.report-info .failed { color: var(--danger-soft); font-size: 14px; }
+.report-info .failed:empty { display: none; }
+.report-info .send-report { min-height: 40px; border: 0; border-radius: 12px; background: var(--send-button); color: var(--on-accent); font: inherit; cursor: pointer; }
+.report-info .send-report:disabled { opacity: .45; cursor: default; }
 .phone { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: var(--send-button); color: var(--on-accent); font-weight: 700; line-height: 20px; text-decoration: none; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
 .whatsapp-icon { width: 18px; height: 18px; margin-inline-end: 7px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .phone.whatsapp { background: var(--whatsapp); }
@@ -522,7 +535,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   }
 
   // Lines that describe a section for search and editing, never shown to residents.
-  const META = /^(מילים|נושא):[ \t]*(.*)$/gm;
+  const META = /^(מילים|נושא|תוקף|מוסתר):[ \t]*(.*)$/gm;
+
+  // A validity date is a day on the building's calendar (dd/mm/yyyy), wherever the phone is.
+  const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  // Why residents do not get a topic: 'hidden', 'expired', or '' when they do.
+  function state({ hidden, until }, now) {
+    if (hidden) return 'hidden';
+    return until && until.split('/').reverse().join('-') < today(now) ? 'expired' : '';
+  }
 
   function parse(kb) {
     return String(kb).replace(/\r\n/g, '\n').split(/^(?=##\s)/m).map(part => part.trim()).filter(part => /^##\s/.test(part)).map(part => {
@@ -534,7 +555,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
       const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
       const keywords = meta['מילים'] || '';
-      return { title, topic: meta['נושא'] || '', keywords, body, text, links,
+      return { title, topic: meta['נושא'] || '', keywords, body, text, links, until: meta['תוקף'] || '', hidden: meta['מוסתר'] === 'כן',
         titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(topic:[^()\n]+\)/g, ']').replace(/\]\(tel:/g, '](')).map(inflections) };
     });
   }
@@ -583,7 +604,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     return (hash >>> 0).toString(36);
   }
 
-  const api = { parse, search, words, terms, linkId };
+  const api = { parse, search, words, terms, linkId, state, today };
   if (typeof module !== 'undefined') module.exports = api; else root.KbSearch = api;
 })(this);
 </script>
@@ -601,6 +622,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   // What was found, each once, so the editor sees what is about to be published.
   const findPersonal = text => [...new Set(String(text || '').match(new RegExp(PERSONAL, 'gi')) || [])].slice(0, 5);
 
+  // A real day, as dd/mm/yyyy.
+  const isDay = value => {
+    const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return false;
+    const [, d, m, y] = match.map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    return date.getUTCDate() === d && date.getUTCMonth() === m - 1;
+  };
+
   // allowPersonal: a phone or an email is left to the editor's explicit confirmation.
   function validate(kb, { allowPersonal = false } = {}) {
     const problems = [];
@@ -615,7 +645,11 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
       const name = title ? `בנושא "${title}"` : 'בנושא ללא כותרת';
       const raw = rest.join('\n');
-      const body = raw.replace(/^(מילים|נושא):.*$/gm, '').trim();
+      const body = raw.replace(/^(מילים|נושא|תוקף|מוסתר):.*$/gm, '').trim();
+      const until = ((raw.match(/^תוקף:(.*)$/m) || [])[1] || '').trim();
+      const hidden = ((raw.match(/^מוסתר:(.*)$/m) || [])[1] || '').trim();
+      if (until && !isDay(until)) problems.push(`${name} תאריך התוקף לא תקין. צריך DD/MM/YYYY.`);
+      if (hidden && hidden !== 'כן') problems.push(`${name} בשורת "מוסתר" אפשר לכתוב רק "כן".`);
       if (!title) problems.push('יש נושא ללא כותרת.');
       if (seen.has(title)) problems.push(`הכותרת "${title}" מופיעה פעמיים.`);
       seen.add(title);
@@ -688,12 +722,13 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     return join(preamble, renamed ? parts.map(part => retarget(part, titleOf(after), titleOf(before))) : parts);
   }
 
-  const FIELDS = [['topic', 'קטגוריה'], ['title', 'כותרת'], ['text', 'תוכן'], ['words', 'מילים לחיפוש']];
+  const FIELDS = [['topic', 'קטגוריה'], ['title', 'כותרת'], ['text', 'תוכן'], ['words', 'מילים לחיפוש'], ['until', 'בתוקף עד'], ['hidden', 'מוסתר']];
+  const META_LINE = /^(מילים|נושא|תוקף|מוסתר):/;
   function fieldsOf(block) {
     if (!block) return {};
     const meta = name => ((block.match(new RegExp(`^${name}:[ \\t]*(.*)$`, 'm')) || [])[1] || '').trim();
-    const text = block.split('\n').slice(1).filter(line => !/^(מילים|נושא):/.test(line)).join('\n').trim();
-    return { topic: meta('נושא'), title: titleOf(block), text, words: meta('מילים') };
+    const text = block.split('\n').slice(1).filter(line => !META_LINE.test(line)).join('\n').trim();
+    return { topic: meta('נושא'), title: titleOf(block), text, words: meta('מילים'), until: meta('תוקף'), hidden: meta('מוסתר') };
   }
 
   // The lines of a that are not matched in b, keeping order (longest common subsequence).
@@ -736,8 +771,12 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       const numbers = parts.map(part => Number((part.match(/^##\s+(\d+)\./) || [])[1] || 0));
       const number = change.action === 'add' ? Math.max(0, ...numbers) + 1 : numbers[index];
       // A heading typed inside the content must not create a new section.
-      const body = String(s.text || '').replace(/\r\n/g, '\n').replace(/^#+[ \t]*/gm, '').replace(/^(מילים|נושא):/gm, '$1 -').trim();
-      const block = `## ${number ? `${number}. ` : ''}${oneLine(s.title)}\nנושא: ${oneLine(s.topic)}\nמילים: ${oneLine(s.words)}\n${body}\n`;
+      const body = String(s.text || '').replace(/\r\n/g, '\n').replace(/^#+[ \t]*/gm, '').replace(/^(מילים|נושא|תוקף|מוסתר):/gm, '$1 -').trim();
+      // A change that says nothing about the date or the hiding keeps what the topic had.
+      const old = change.action === 'update' ? fieldsOf(parts[index].trim()) : {};
+      const until = oneLine(s.until ?? old.until);
+      const hidden = s.hidden ?? old.hidden === 'כן';
+      const block = `## ${number ? `${number}. ` : ''}${oneLine(s.title)}\nנושא: ${oneLine(s.topic)}\nמילים: ${oneLine(s.words)}\n${until ? `תוקף: ${until}\n` : ''}${hidden ? 'מוסתר: כן\n' : ''}${body}\n`;
       const renamed = change.action === 'update' && titleOf(parts[index]) !== oneLine(s.title);
       if (change.action === 'add') parts.push(block); else parts[index] = block;
       if (renamed) parts.forEach((part, i) => { parts[i] = retarget(part, change.target, oneLine(s.title)); });
@@ -1209,7 +1248,11 @@ return { card, appLinks, topicsOf };
 ## כותרת
 נושא: קטגוריה
 מילים: מילים שדיירים עשויים לחפש, מופרדות בפסיק
+תוקף: 31/12/2026
+מוסתר: כן
 שורות התוכן.
+
+- "תוקף" ו"מוסתר" לא חובה. אחרי תאריך התוקף (DD/MM/YYYY, כולל) או כשכתוב "מוסתר: כן", הדיירים לא רואים את הנושא. להסרה: להשאיר את השורה בלי ערך ("תוקף:").
 
 - הכותרת ייחודית. לנושא קיים להשאיר אותה בדיוק כמו שהיא.
 - הקטגוריות הקיימות: ${categories.join(', ')}. קטגוריה חדשה רק אם התבקש.
@@ -1252,7 +1295,9 @@ ${MARKER}
       title: lines[0].replace(/^##\s+(\d+\.\s*)?/, '').trim(),
       topic: meta('נושא'),
       words: meta('מילים'),
-      text: lines.slice(1).filter(line => !/^(מילים|נושא):/.test(line)).join('\n').trim()
+      until: meta('תוקף'),
+      hidden: meta('מוסתר'),
+      text: lines.slice(1).filter(line => !/^(מילים|נושא|תוקף|מוסתר):/.test(line)).join('\n').trim()
     };
   }
 
@@ -1273,12 +1318,17 @@ ${MARKER}
         title: next.title,
         topic: next.topic ?? old?.topic ?? 'כללי',
         words: next.words ?? old?.words ?? '',
-        text: next.text
+        text: next.text,
+        until: next.until ?? old?.until ?? '',
+        hidden: (next.hidden ?? old?.hidden) === 'כן'
       };
-      if (old && section.topic === (old.topic ?? '') && section.words === (old.words ?? '') && section.text === old.text) continue;
+      if (old && section.topic === (old.topic ?? '') && section.words === (old.words ?? '') && section.text === old.text
+        && section.until === (old.until ?? '') && section.hidden === (old.hidden === 'כן')) continue;
       changes.push({ action: old ? 'update' : 'add', target: old ? next.title : undefined, section });
     }
-    return { changes, problems, found: seen.size };
+    // Topics the paste says nothing about: they stay, unless the editor chooses to delete them.
+    const missing = [...current.keys()].filter(title => !seen.has(title));
+    return { changes, problems, found: seen.size, missing };
   }
 
   // The content of a downloaded file, without the instructions; any other text as it is.
@@ -1517,6 +1567,8 @@ async function load() {
 // A list in outline while it loads.
 const listSkeleton = () => el('div', {}, skeleton(), skeleton(), skeleton());
 
+const STATES = { hidden: 'מוסתר', expired: 'פג תוקף' };
+
 // The topics as one list, or folded by category. The choice stays on this phone; the open
 // categories stay open while the page is, so coming back from a topic finds them as they were.
 const GROUPED_KEY = 'tamari7-grouped';
@@ -1525,7 +1577,8 @@ function topicList(data) {
   const box = el('div', {});
   const toggle = button('קיבוץ לפי קטגוריה', () => { localStorage.setItem(GROUPED_KEY, grouped() ? '' : '1'); draw(); }, 'group-toggle');
   const grouped = () => localStorage.getItem(GROUPED_KEY) === '1';
-  const row = (section, detail) => tapRow(section.title, detail, guard(() => openForm(data, section)), '',
+  const row = (section, detail) => tapRow(section.title, [STATES[KbSearch.state(section)], detail].filter(Boolean).join(' · '),
+    guard(() => openForm(data, section)), KbSearch.state(section) ? 'off' : '',
     markLine(Object.hasOwn(data.marks, section.title) && data.marks[section.title]));
   function group(name, sections) {
     const node = el('details', { className: 'group', open: openGroups.has(name) },
@@ -1553,14 +1606,15 @@ async function home() {
   fresh = null;
   show();
   tabs(home);
-  const loaded = await fetched(home, () => Promise.all([load(), api('missed').then(answer => answer.items)]), listSkeleton());
+  const loaded = await fetched(home, () => Promise.all([load(), api('missed')]), listSkeleton());
   if (!loaded) return;
-  const [data, missed] = loaded;
+  const [data, { items: missed, reports = [] }] = loaded;
   const message = flash;
   flash = '';
   show(
     message && note(message, 'good'),
     data.sections.length > 0 && note(data.sections.length === 1 ? 'נושא אחד' : `${data.sections.length} נושאים`, 'count'),
+    reports.length && button(`דיווחים על טעויות (${reports.length})`, guard(() => nav.push(reportsScreen))),
     missed.length && button(`חיפושים לתיקון (${missed.length})`, guard(() => nav.push(missedScreen))),
     !data.sections.length && note('עוד אין נושאים. אפשר להוסיף כאן, או לטעון את כל התוכן בלשונית "גיבוי וטעינה".'),
     data.sections.length > 0 && topicList(data)
@@ -1637,7 +1691,8 @@ function linkDialog(area, titles) {
 // The draft lives outside the screen, so Back from the preview keeps what was typed.
 function openForm(data, section) {
   const topics = [...new Set(data.sections.map(s => s.topic).filter(Boolean)), 'אחר'];
-  const draft = { topic: section?.topic || topics[0], title: section?.title || '', text: section?.body || '', words: section?.keywords || '' };
+  const draft = { topic: section?.topic || topics[0], title: section?.title || '', text: section?.body || '', words: section?.keywords || '',
+    until: section?.until || '', hidden: Boolean(section?.hidden) };
   const titles = data.sections.map(s => s.title).filter(title => title !== section?.title);
   // Sent to a resident, it opens this topic after the login. A new title needs a new link.
   const directLink = () => {
@@ -1666,6 +1721,7 @@ function openForm(data, section) {
       contentField(bind(el('textarea', { id: 'content-text', rows: 8, maxLength: 3000 }), 'text'), titles),
       el('details', {}, el('summary', { textContent: 'עזרה לחיפוש (לא חובה)' }),
         field('מילים שדיירים עשויים לחפש (מופרדות בפסיק)', bind(el('input', { maxLength: 300 }), 'words'))),
+      validity(draft),
       section && directLink(),
       ...problems.map(p => note(p, 'bad')),
       button('המשך לבדיקה', open(section ? 'update' : 'add'), 'wide main'),
@@ -1676,9 +1732,18 @@ function openForm(data, section) {
   nav.push(render);
 }
 
+// The date picker speaks yyyy-mm-dd; the content keeps dd/mm/yyyy, as it is written here.
+function validity(draft) {
+  const until = el('input', { type: 'date', value: draft.until.split('/').reverse().join('-') });
+  until.oninput = () => { draft.until = until.value.split('-').reverse().join('/'); };
+  const hidden = el('input', { type: 'checkbox', checked: draft.hidden });
+  hidden.onchange = () => { draft.hidden = hidden.checked; };
+  return el('div', {}, field('בתוקף עד, כולל (לא חובה)', until), el('label', { className: 'check' }, hidden, 'מוסתר מהדיירים'));
+}
+
 // Drawn by the same code and styles as the resident's answer. Its links are not followed from here.
 function residentView(section, sections) {
-  const follow = title => sections.some(s => s.title === title) ? () => {} : null;
+  const follow = title => sections.some(s => s.title === title && !KbSearch.state(s)) ? () => {} : null;
   const box = el('div', { className: 'results' }, KbCard.card(section, true, follow));
   box.addEventListener('click', event => { if (event.target.closest('a')) event.preventDefault(); });
   return box;
@@ -1714,10 +1779,42 @@ function preview(change, kb, next) {
   show(heading(headline),
     note(KbEditor.titleOf(after || before)),
     changes.childElementCount ? changes : note('אין שינוי בנושא.'),
-    shown && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), residentView(shown, sections)),
+    shown && KbSearch.state(shown) && note(`הדיירים לא יראו את הנושא: ${STATES[KbSearch.state(shown)]}.`, 'bad'),
+    shown && !KbSearch.state(shown) && el('details', {}, el('summary', { textContent: 'כך הדייר יראה' }), residentView(shown, sections)),
     ...warnings.map(warning => note(warning, 'bad')),
     confirm,
     button('חזרה לתיקון', () => nav.back()));
+}
+
+// What residents say is wrong. Nothing changes until an editor changes the topic.
+async function reportsScreen(message) {
+  if (!token) return login();
+  show(heading('דיווחים על טעויות'));
+  tabs(home);
+  const loaded = await fetched(reportsScreen, () => Promise.all([load(), api('missed').then(answer => answer.reports || [])]), listSkeleton());
+  if (!loaded) return;
+  const [data, reports] = loaded;
+  const problem = note('', 'bad');
+  const card = item => {
+    const section = data.sections.find(s => s.title === item.title);
+    const remove = button('מחיקת הדיווח', async () => {
+      try {
+        await whileBusy(view, () => api('report-delete', { id: item.id }));
+        reportsScreen('מחקתי ✓');
+      } catch (error) { problem.textContent = error.message; }
+    });
+    return el('div', { className: 'row user' },
+      el('small', { textContent: `${item.title} · ${dayOf(new Date(item.at))}` }),
+      el('p', { textContent: item.text, dir: 'auto' }),
+      section ? button('פתיחת הנושא לתיקון', guard(() => openForm(data, section))) : note('הנושא כבר לא קיים בשם הזה.'),
+      remove);
+  };
+  show(heading('דיווחים על טעויות'), typeof message === 'string' && note(message, 'good'),
+    note('אחרי התיקון כדאי למחוק את הדיווח.'),
+    !reports.length && note('אין לי כרגע מה לתקן 🎉'),
+    ...reports.map(card), problem,
+    button('חזרה', () => nav.back()));
+  tabs(home);
 }
 
 async function missedScreen(message) {
@@ -1929,98 +2026,109 @@ function download(name, content) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-// The topics an LLM returned, one "before and after" each, then published one by one through
-// the ordinary publish, so each is in the history and can be undone.
-function pastedPreview(data, changes) {
+// What a pasted text or file would change, one "before and after" each. It is published one by
+// one through the ordinary publish, so each change is in the history and can be undone. Topics
+// the paste does not mention stay, unless the editor ticks them for deletion.
+function loadPreview(data, changes, missing) {
   if (!token) return login();
   verify();
-  let kb = data.kb;
-  const steps = changes.map(change => {
-    const before = change.action === 'add' ? '' : KbEditor.blockOf(kb, change.target);
-    kb = KbEditor.applyChange(kb, { ...change, baseVersion: KbEditor.version(kb) });
-    return { change, before, after: KbEditor.blockOf(kb, change.section.title) };
-  });
+  const updated = changes.reduce((kb, change) => KbEditor.applyChange(kb, { ...change, baseVersion: KbEditor.version(kb) }), data.kb);
+  let remove = false;
+  const removals = () => remove ? missing.map(title => ({ action: 'remove', target: title })) : [];
   const problem = note('', 'bad');
-  const confirm = button(changes.length === 1 ? 'פרסום שינוי אחד' : `פרסום ${changes.length} שינויים`, async () => {
+  const warnings = el('div', {});
+  const confirm = button('', async () => {
+    const steps = [...changes, ...removals()];
+    if (remove && !window.confirm(`למחוק ${missing.length} נושאים שלא מופיעים בהדבקה?`)) return;
+    // Asked once for all of them, not once per topic.
+    const personal = KbValidate.findPersonal(changes.map(change => [change.section.title, change.section.words, change.section.text].join('\n')).join('\n'));
+    if (personal.length && !window.confirm(`בתוכן יש טלפון או מייל (${personal.join(', ')}). לפרסם?`)) return;
     let published = 0;
     let current = data.kb;
     try {
       await whileBusy(view, async () => {
-        for (const { change } of steps) {
-          const next = { ...change, baseVersion: KbEditor.version(current) };
-          if (!await publish(next)) break;
-          current = KbEditor.applyChange(current, next);
+        for (const step of steps) {
+          const change = { ...step, baseVersion: KbEditor.version(current) };
+          await api('publish', { change, confirmPersonal: true });
+          current = KbEditor.applyChange(current, change);
           published += 1;
         }
       });
-      if (published === steps.length) {
-        flash = 'פרסמתי 🎉 הדיירים יראו את זה תוך כ-10 דקות.';
-        return nav.unwind(0, home);
-      }
-      problem.textContent = `פורסמו ${published} מתוך ${steps.length}. כדאי לחזור לרשימה ולהדביק שוב את מה שנשאר.`;
+      pastedDraft = '';
+      flash = 'פרסמתי 🎉 הדיירים יראו את זה תוך כ-10 דקות.';
+      nav.unwind(0, home);
     } catch (error) {
       problem.textContent = `פורסמו ${published} מתוך ${steps.length}. ${error.message}`;
+      // What was published has moved the content on, so this screen cannot be sent again.
+      if (published) confirm.remove();
     }
-    // What was published has moved the content on, so this screen cannot be sent again.
-    if (published) confirm.remove();
   }, 'wide main');
-  show(heading('לפני פרסום'),
-    ...steps.flatMap(({ change, before, after }) => [
-      note(`${change.action === 'add' ? 'נושא חדש' : 'עדכון'}: ${change.section.title}`, 'count'),
-      diffBox(before, after, { whole: true })
-    ]),
-    ...KbEditor.broken(kb).filter(link => changes.some(change => change.section.title === link.from))
-      .map(link => note(`בנושא "${link.from}" הכפתור ל"${link.to}" לא יוביל לשום מקום.`, 'bad')),
-    problem, confirm, button('חזרה לתיקון', () => nav.back()));
-}
-
-function llmEditing(data) {
-  // One file is both the backup and what an LLM is given.
-  const save = button('הורדת גיבוי', () => {
-    const topics = [...new Set(data.sections.map(section => section.topic).filter(Boolean))];
-    download(`tamari7-kb-${dayOf(new Date()).replace(/\//g, '-')}.md`, KbGuide.exportFile(data.kb, topics));
-  });
-  const pasted = el('textarea', { rows: 6, dir: 'auto' });
-  const problem = note('', 'bad');
-  const form = el('form', {}, field('הנושאים שה-LLM החזיר', pasted), problem, submit('בדיקה לפני פרסום'));
-  form.onsubmit = event => {
-    event.preventDefault();
-    const { changes, problems, found } = KbGuide.read(data.kb, pasted.value);
-    if (!found) problems.push('לא מצאתי נושאים. כל נושא מתחיל בשורה "## כותרת".');
-    else if (!problems.length && !changes.length) problems.push('אין שינוי לעומת התוכן הקיים.');
-    let next = data.kb;
-    try {
-      for (const change of problems.length ? [] : changes) next = KbEditor.applyChange(next, { ...change, baseVersion: KbEditor.version(next) });
-      if (!problems.length) problems.push(...KbValidate.validate(next, { allowPersonal: true }));
-    } catch (error) { problems.push(error.message); }
-    problem.textContent = problems.join(' ');
-    if (!problems.length) nav.push(() => pastedPreview(data, changes));
+  // The button and the warnings follow the choice about deletion.
+  const refresh = () => {
+    const steps = [...changes, ...removals()];
+    confirm.textContent = steps.length === 1 ? 'פרסום שינוי אחד' : `פרסום ${steps.length} שינויים`;
+    confirm.disabled = !steps.length;
+    const final = removals().reduce((kb, change) => KbEditor.applyChange(kb, { ...change, baseVersion: KbEditor.version(kb) }), updated);
+    warnings.replaceChildren(...KbEditor.broken(final).map(link => note(`בנושא "${link.from}" הכפתור ל"${link.to}" לא יוביל לשום מקום.`, 'bad')),
+      ...(steps.length > 20 ? [note('אפשר לבטל אחר כך רק את 20 השינויים האחרונים. כדאי להוריד קודם את הקובץ.', 'bad')] : []));
   };
-  return el('div', {}, save, note('הקובץ כולל את כל התוכן, עם טלפונים וסיסמאות. לעריכה עם LLM מצרפים אותו לצ׳אט ומדביקים כאן את מה שחזר.'), form);
+  const tick = el('input', { type: 'checkbox' });
+  tick.onchange = () => { remove = tick.checked; refresh(); };
+  const added = changes.filter(change => change.action === 'add').length;
+  refresh();
+  show(heading('לפני פרסום'),
+    note(`עדכון: ${changes.length - added} · חדש: ${added}`, 'count'),
+    missing.length > 0 && el('div', {},
+      note(`${missing.length === 1 ? 'נושא אחד לא מופיע בהדבקה ויישאר' : `${missing.length} נושאים לא מופיעים בהדבקה ויישארו`}: ${missing.join(', ')}`),
+      el('label', { className: 'check' }, tick, missing.length === 1 ? 'למחוק אותו' : 'למחוק אותם')),
+    ...changes.flatMap(change => [
+      note(`${change.action === 'add' ? 'נושא חדש' : 'עדכון'}: ${change.section.title}`, 'count'),
+      diffBox(change.action === 'add' ? '' : KbEditor.blockOf(data.kb, change.target), KbEditor.blockOf(updated, change.section.title), { whole: true })
+    ]),
+    warnings, problem, confirm, button('חזרה לתיקון', () => nav.back()));
 }
 
-async function backupScreen(message) {
+// One download and one way back in: a chat's answer, an edited file and an old backup are all
+// compared with the content. The text outlives the screen, so Back keeps it.
+let pastedDraft = '';
+async function backupScreen() {
   if (!token) return login();
   fresh = null;
   show(heading('גיבוי וטעינה'));
   tabs(backupScreen);
   const data = await fetched(backupScreen, load);
   if (!data) return;
-  const text = el('textarea', { rows: 8, dir: 'auto' });
-  const problem = note('', 'bad');
-  const replace = submit('טעינה במקום התוכן הקיים');
-  const form = el('form', {}, field('קובץ גיבוי או תוכן להדבקה (כל נושא מתחיל בשורה "## כותרת")', text), problem, replace);
-  form.onsubmit = async event => {
-    event.preventDefault();
-    if (!text.value.trim()) return;
-    if (!window.confirm('כל התוכן הקיים יוחלף, וההיסטוריה תימחק. להמשיך?')) return;
-    try {
-      if (await whileBusy(form, () => confirmed('import', { kb: KbGuide.contentOf(text.value), baseVersion: data.version }))) return backupScreen('החלפתי את התוכן ✓');
-    } catch (error) { problem.textContent = error.message; }
+  const save = button('הורדת הקובץ', () => {
+    const topics = [...new Set(data.sections.map(section => section.topic).filter(Boolean))];
+    download(`tamari7-kb-${dayOf(new Date()).replace(/\//g, '-')}.md`, KbGuide.exportFile(data.kb, topics));
+    save.textContent = 'הקובץ ירד ✓';
+  }, 'wide main');
+  const pasted = el('textarea', { rows: 8, dir: 'auto', value: pastedDraft });
+  pasted.oninput = () => { pastedDraft = pasted.value; };
+  const file = el('input', { type: 'file', accept: '.md,.txt,text/markdown,text/plain' });
+  file.onchange = async () => {
+    if (file.files[0]) pastedDraft = pasted.value = await file.files[0].text();
+    file.value = '';
   };
-  show(heading('גיבוי וטעינה'), typeof message === 'string' && note(message, 'good'),
-    note(data.sections.length + ' נושאים. כדאי לשמור מדי פעם עותק של התוכן.'),
-    data.sections.length > 0 && llmEditing(data), heading('טעינת כל התוכן'), form);
+  const problem = note('', 'bad');
+  const form = el('form', {}, field('קובץ', file), field('או הדבקה (גם תשובה מצ׳אט AI)', pasted), problem, submit('בדיקה לפני פרסום'));
+  form.onsubmit = event => {
+    event.preventDefault();
+    const { changes, problems, found, missing } = KbGuide.read(data.kb, pasted.value);
+    if (!found) problems.push('לא מצאתי נושאים. כל נושא מתחיל בשורה "## כותרת".');
+    else if (!problems.length && !changes.length && !missing.length) problems.push('אין שינוי לעומת התוכן הקיים.');
+    let next = data.kb;
+    try {
+      for (const change of problems.length ? [] : changes) next = KbEditor.applyChange(next, { ...change, baseVersion: KbEditor.version(next) });
+      if (!problems.length) problems.push(...KbValidate.validate(next, { allowPersonal: true }));
+    } catch (error) { problems.push(error.message); }
+    problem.textContent = problems.join(' ');
+    if (!problems.length) nav.push(() => loadPreview(data, changes, missing));
+  };
+  show(heading('גיבוי וטעינה'),
+    data.sections.length > 0 && save,
+    data.sections.length > 0 && note(`${data.sections.length} נושאים, עם הנחיות לעריכה. כולל טלפונים וסיסמאות.`),
+    heading('טעינת שינויים'), form);
   tabs(backupScreen);
 }
 

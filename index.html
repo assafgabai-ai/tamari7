@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-iueiHGzKO0JJ5JWWZlQu1mvHpWVpMplpBttJYhc/2+A=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-aLVa3bj+0rBGO3Pkjc7GLGiRd4fHEdJUmF5GW8Zs2K0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-Cm0hX4Bfh8HewVias6XhJKDZgpgLChOvuH6EwsO/2rE=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-+h+ASsY1Cj5YNaaM/DfNNCRnFObXPGGq7DKe1cEjr38=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -286,6 +286,9 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .icon-button:hover { background: var(--surface); color: var(--text); }
 .icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .admin small.bad { color: var(--danger); }
+.admin .row.tap.off { border-style: dashed; color: var(--muted); }
+.admin .check { display: flex; align-items: center; gap: 8px; margin-block-end: 10px; min-height: 40px; }
+.admin .check input { flex: none; width: 20px; height: 20px; margin: 0; padding: 0; }
 .admin h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
 .admin .field { display: block; margin-block-end: 10px; }
 .admin .field span { display: block; margin-block-end: 4px; color: var(--muted); font-size: 13px; }
@@ -419,6 +422,16 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .next .action { margin: 0; }
 .wrong .failed { color: var(--danger-soft); font-size: 14px; }
 .wrong .failed:empty { display: none; }
+.report-info { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-block-start: 8px; }
+.report-info .quiet-link { align-self: flex-start; }
+.report-info label { display: flex; flex-direction: column; gap: 6px; }
+.report-info textarea { width: 100%; padding: 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--composer); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
+.report-info small { color: var(--muted); font-size: 12px; }
+.report-info p { margin: 0; }
+.report-info .failed { color: var(--danger-soft); font-size: 14px; }
+.report-info .failed:empty { display: none; }
+.report-info .send-report { min-height: 40px; border: 0; border-radius: 12px; background: var(--send-button); color: var(--on-accent); font: inherit; cursor: pointer; }
+.report-info .send-report:disabled { opacity: .45; cursor: default; }
 .phone { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: var(--send-button); color: var(--on-accent); font-weight: 700; line-height: 20px; text-decoration: none; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
 .whatsapp-icon { width: 18px; height: 18px; margin-inline-end: 7px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .phone.whatsapp { background: var(--whatsapp); }
@@ -528,7 +541,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   }
 
   // Lines that describe a section for search and editing, never shown to residents.
-  const META = /^(מילים|נושא):[ \t]*(.*)$/gm;
+  const META = /^(מילים|נושא|תוקף|מוסתר):[ \t]*(.*)$/gm;
+
+  // A validity date is a day on the building's calendar (dd/mm/yyyy), wherever the phone is.
+  const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  // Why residents do not get a topic: 'hidden', 'expired', or '' when they do.
+  function state({ hidden, until }, now) {
+    if (hidden) return 'hidden';
+    return until && until.split('/').reverse().join('-') < today(now) ? 'expired' : '';
+  }
 
   function parse(kb) {
     return String(kb).replace(/\r\n/g, '\n').split(/^(?=##\s)/m).map(part => part.trim()).filter(part => /^##\s/.test(part)).map(part => {
@@ -540,7 +561,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
       const title = first.replace(/^##\s+(\d+\.\s*)?/, '').trim();
       const text = body.replace(/\[([^\]]+)\]\(https:\/\/[^\s)]+\)/g, '').trim();
       const keywords = meta['מילים'] || '';
-      return { title, topic: meta['נושא'] || '', keywords, body, text, links,
+      return { title, topic: meta['נושא'] || '', keywords, body, text, links, until: meta['תוקף'] || '', hidden: meta['מוסתר'] === 'כן',
         titleForms: words(title + ' ' + keywords).map(inflections), bodyForms: words(body.replace(/\]\(topic:[^()\n]+\)/g, ']').replace(/\]\(tel:/g, '](')).map(inflections) };
     });
   }
@@ -589,7 +610,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
     return (hash >>> 0).toString(36);
   }
 
-  const api = { parse, search, words, terms, linkId };
+  const api = { parse, search, words, terms, linkId, state, today };
   if (typeof module !== 'undefined') module.exports = api; else root.KbSearch = api;
 })(this);
 </script>
@@ -1011,6 +1032,7 @@ let submitted = false;
 const nav = createNav();
 const header = foldingHeader(app, $('.topbar'));
 let sections = [];
+let drawnDay = ''; // The day the topics were chosen by their validity date.
 let pending = 0;
 let closedByResults = false; // The keyboard was closed for the resident, mid-typing perhaps.
 let category = null; // The open category; null shows the categories.
@@ -1022,7 +1044,11 @@ const { appLinks } = KbCard;
 
 // A topic button leads to another topic, and Back returns to what was on the screen before.
 const trail = []; // What each level showed when it was left, by depth.
-const card = (section, open) => KbCard.card(section, open, follow);
+const card = (section, open) => {
+  const node = KbCard.card(section, open, follow);
+  node.append(wrongInfo(section));
+  return node;
+};
 function follow(title) {
   const target = sections.find(section => section.title === title);
   return target ? () => go(target) : null;
@@ -1252,14 +1278,41 @@ function reportMissed(text, sentNote) {
 }
 
 // Thanks are said only for what the server confirmed it received.
-async function sendReport(detail) {
+async function sendReport(detail, action = 'missed-add') {
   try {
-    const answer = await call('missed-add', detail, localStorage.getItem(TOKEN_KEY));
+    const answer = await call(action, detail, localStorage.getItem(TOKEN_KEY));
     if (answer.denied) showLogin('צריך להיכנס שוב עם קוד הכניסה 🔑');
     return Boolean(answer.ok);
   } catch { return false; }
 }
 const THANKS = 'תודה! העברתי לתיקון 🙏🏽';
+
+// Under every topic: the resident writes what it should say, and an editor decides.
+function wrongInfo(section) {
+  const box = element('div', { className: 'report-info' });
+  const close = () => box.replaceChildren(button('🚩 משהו כאן לא נכון?', open, 'quiet-link'));
+  const open = () => {
+    if (!alive()) return;
+    const text = element('textarea', { rows: 3, maxLength: 200 });
+    const label = element('label');
+    label.append('מה צריך להיות כתוב כאן?', text);
+    const failed = element('p', { className: 'failed' });
+    const send = element('button', { type: 'button', textContent: 'שליחה', className: 'send-report', disabled: true });
+    text.addEventListener('input', () => { send.disabled = !text.value.trim(); failed.textContent = ''; });
+    send.addEventListener('click', async () => {
+      if (!alive()) return;
+      send.disabled = true;
+      const sent = await sendReport({ title: section.title, text: text.value.trim() }, 'report-add');
+      if (sent) return box.replaceChildren(element('p', { textContent: THANKS }));
+      send.disabled = false;
+      failed.textContent = 'לא הצלחתי לשלוח, אין חיבור 📡 אפשר ללחוץ שוב.';
+    });
+    box.replaceChildren(label, element('small', { textContent: 'בלי שמות וטלפונים של דיירים' }), failed, send, button('ביטול', close, 'quiet-link'));
+    text.focus();
+  };
+  close();
+  return box;
+}
 
 // One tap says the answers are wrong; a second, optional one opens the right topic.
 function wrongAnswer(text, found) {
@@ -1357,7 +1410,9 @@ function savedCopy() {
 }
 
 function useKb(kb) {
-  sections = KbSearch.parse(kb);
+  drawnDay = KbSearch.today();
+  // Hidden and expired topics are not there for a resident: not listed, searched or linked.
+  sections = KbSearch.parse(kb).filter(section => !KbSearch.state(section));
   drawTopics();
   // Never interrupt a resident who is typing; the pending search uses the new text.
   if (!results.hasAttribute('aria-busy') && searchable()) render();
@@ -1366,7 +1421,10 @@ function useKb(kb) {
 
 // Asks for the version on opening, and later at most every 10 minutes.
 async function check(force) {
-  if (app.hidden || !alive() || (!force && Date.now() - checkedAt < CHECK_MS)) return;
+  if (app.hidden || !alive()) return;
+  // A date can pass while the page stays open and the content does not change.
+  if (sections.length && drawnDay !== KbSearch.today()) useKb(savedCopy().kb);
+  if (!force && Date.now() - checkedAt < CHECK_MS) return;
   checkedAt = Date.now();
   try {
     const token = localStorage.getItem(TOKEN_KEY);
