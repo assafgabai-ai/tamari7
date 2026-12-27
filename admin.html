@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-0DpxGquNfwQrgGV5sVwB4MJmvqdOa8qx+htlaxxxdAI=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-YslGeYowt5cR8dpNLKbzPR5aqgbg6F9qtNUHqzYu8cM='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-O92Upq2QJWYkHq7RWxX1fw4pysEgMUmqMpGBDsLQ9x8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -1295,6 +1295,8 @@ return { card, appLinks, topicsOf };
 - אין בתוכן מידע שעונה: לא להמציא. לשאול את העורך מחוץ לבלוק הקוד, ולא לסמן כטופל.
 - דיווח על טעות: לתקן רק לפי מה שכתוב בדיווח או מה שהעורך אומר. אם לא ברור, לשאול.
 - בנושא שטיפל בפריט להוסיף שורה "טופל: " עם הקודים, מופרדים בפסיק, למשל "טופל: Q-1k9x, R-3". להחזיר את הנושא גם אם רק ה"מילים" השתנו.
+- פריט שסומן "טופל" יוצע לעורך למחיקה מהרשימה. הוא נמחק רק אחרי אישור שלו.
+- פריט לא רלוונטי (ג'יבריש, או שאלה שלא קשורה לבניין): לא לשנות בגללו נושא, ולכתוב בתוך בלוק הקוד, לפני הנושאים, שורה "לא רלוונטי: " עם הקודים. העורך יחליט אם למחוק.
 
 ${ITEMS}
 ${items.map(itemLine).join('\n')}
@@ -1344,7 +1346,9 @@ ${MARKER}
 
   const exportFile = (kb, categories, items) => `${guide(categories, itemsOf(items))}\n${kb}`;
 
+  // Lines about the items, never part of a topic.
   const HANDLED = /^טופל:[ \t]*(?:(?:Q-[a-z0-9]+|R-\d+)[ \t,]*)+$/;
+  const IRRELEVANT = /^לא רלוונטי:[ \t]*(?:(?:Q-[a-z0-9]+|R-\d+)[ \t,]*)+$/;
 
   const DECLARED = /\[[^\]\n]*\]\((?:https:\/\/[^\s)]+|tel:\*?[\d-]+|copy:[^\s()]+|topic:[^()\n]+)\)/g;
 
@@ -1371,7 +1375,7 @@ ${MARKER}
       until: meta('תוקף'),
       hidden: meta('מוסתר'),
       handled: lines.filter(line => HANDLED.test(line.trim())).flatMap(line => line.match(/Q-[a-z0-9]+|R-\d+/g)),
-      text: lines.slice(1).filter(line => !/^(מילים|נושא|תוקף|מוסתר):/.test(line) && !HANDLED.test(line.trim())).join('\n').trim()
+      text: lines.slice(1).filter(line => !/^(מילים|נושא|תוקף|מוסתר):/.test(line) && !HANDLED.test(line.trim()) && !IRRELEVANT.test(line.trim())).join('\n').trim()
     };
   }
 
@@ -1404,7 +1408,10 @@ ${MARKER}
     }
     // Topics the paste says nothing about: they stay, unless the editor chooses to delete them.
     const missing = [...current.keys()].filter(title => !seen.has(title));
-    return { changes, problems, found: seen.size, missing, resolved };
+    // Written before the topics, so it is read from the whole answer.
+    const irrelevant = contentOf(String(pasted || '')).split(/\r?\n/).map(line => line.trim())
+      .filter(line => IRRELEVANT.test(line)).flatMap(line => line.match(/Q-[a-z0-9]+|R-\d+/g));
+    return { changes, problems, found: seen.size, missing, resolved, irrelevant };
   }
 
   // The content of a downloaded file, without the instructions; any other text as it is.
@@ -2124,7 +2131,8 @@ function loadPreview(data, changes, missing, handled) {
   const items = handled.map(item => {
     const solved = item.kind === 'search' ? KbSearch.search(visible, item.text).some(section => item.by.includes(section.title))
       : changes.some(change => change.section.title === item.title);
-    return { ...item, solved, ticked: solved };
+    // What the chat calls irrelevant is only offered: the editor ticks it.
+    return item.by.length ? { ...item, solved, ticked: solved } : { ...item, irrelevant: true, ticked: false };
   });
   const forget = async done => {
     for (const item of done) await api(item.kind === 'search' ? 'missed-delete' : 'report-delete', item.kind === 'search' ? { text: item.text } : { id: item.id });
@@ -2168,7 +2176,7 @@ function loadPreview(data, changes, missing, handled) {
   const refresh = () => {
     const steps = [...changes, ...removals()];
     const ticked = items.filter(item => item.ticked).length;
-    confirm.textContent = !steps.length && ticked ? `מחיקת ${ticked} שטופלו` : steps.length === 1 ? 'פרסום שינוי אחד' : `פרסום ${steps.length} שינויים`;
+    confirm.textContent = !steps.length && items.length ? `מחיקת ${ticked} פריטים` : steps.length === 1 ? 'פרסום שינוי אחד' : `פרסום ${steps.length} שינויים`;
     confirm.disabled = !steps.length && !ticked;
     const final = removals().reduce((kb, change) => KbEditor.applyChange(kb, { ...change, baseVersion: KbEditor.version(kb) }), updated);
     warnings.replaceChildren(...KbEditor.broken(final).map(link => note(`בנושא "${link.from}" הכפתור ל"${link.to}" לא יוביל לשום מקום.`, 'bad')),
@@ -2188,11 +2196,11 @@ function loadPreview(data, changes, missing, handled) {
       diffBox(change.action === 'add' ? '' : KbEditor.blockOf(data.kb, change.target), KbEditor.blockOf(updated, change.section.title), { whole: true })
     ]),
     items.length > 0 && el('div', {},
-      note('שאלות ודיווחים שטופלו. מה שמסומן יימחק אחרי הפרסום.', 'count'),
+      note('שאלות ודיווחים. מה שמסומן יימחק.', 'count'),
       ...items.map(item => {
         const box = el('input', { type: 'checkbox', checked: item.ticked });
         box.onchange = () => { item.ticked = box.checked; refresh(); };
-        const warning = item.solved ? '' : item.kind === 'search' ? 'החיפוש עדיין לא מוצא את הנושא' : 'הנושא לא השתנה';
+        const warning = item.irrelevant ? 'סומן כלא רלוונטי' : item.solved ? '' : item.kind === 'search' ? 'החיפוש עדיין לא מוצא את הנושא' : 'הנושא לא השתנה';
         return el('label', { className: 'check' }, box, el('span', {},
           item.kind === 'search' ? `חיפוש: ${item.text}` : `דיווח על ${item.title}: ${item.text}`,
           warning && el('small', { textContent: warning })));
@@ -2228,11 +2236,11 @@ async function backupScreen() {
   const form = el('form', {}, field('קובץ', file), field('או הדבקה (גם תשובה מצ׳אט AI)', pasted), problem, submit('בדיקה לפני פרסום'));
   form.onsubmit = event => {
     event.preventDefault();
-    const { changes, problems, found, missing, resolved } = KbGuide.read(data.kb, pasted.value);
+    const { changes, problems, found, missing, resolved, irrelevant } = KbGuide.read(data.kb, pasted.value);
     // A code that is no longer open is ignored.
     const handled = KbGuide.itemsOf(fixes).map(item => ({ ...item, by: resolved.filter(entry => entry.code === item.code).map(entry => entry.title) }))
-      .filter(item => item.by.length);
-    if (!found) problems.push('לא מצאתי נושאים. כל נושא מתחיל בשורה "## כותרת".');
+      .filter(item => item.by.length || irrelevant.includes(item.code));
+    if (!found && !handled.length) problems.push('לא מצאתי נושאים. כל נושא מתחיל בשורה "## כותרת".');
     else if (!problems.length && !changes.length && !missing.length && !handled.length) problems.push('אין שינוי לעומת התוכן הקיים.');
     let next = data.kb;
     try {
@@ -2240,7 +2248,7 @@ async function backupScreen() {
       if (!problems.length) problems.push(...KbValidate.validate(next, { allowPersonal: true }));
     } catch (error) { problems.push(error.message); }
     problem.textContent = problems.join(' ');
-    if (!problems.length) nav.push(() => loadPreview(data, changes, missing, handled));
+    if (!problems.length) nav.push(() => loadPreview(data, changes, found ? missing : [], handled));
   };
   show(heading('גיבוי וטעינה'),
     data.sections.length > 0 && save,
