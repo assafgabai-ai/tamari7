@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-O92Upq2QJWYkHq7RWxX1fw4pysEgMUmqMpGBDsLQ9x8='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-GLn+nQHiSY4j/3r35G3LvzDFhU2mvJyJh8lKhJeDx5I='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -485,6 +485,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .search-region, .admin, #login, .shade { scrollbar-width: none; }
 .search-region::-webkit-scrollbar, .admin::-webkit-scrollbar, #login::-webkit-scrollbar, .shade::-webkit-scrollbar { display: none; }
 .busy input, .busy textarea, .busy select { opacity: .55; }
+/* The working button keeps its colour: it is telling how far it got. */
+.admin.busy .main:disabled { opacity: 1; cursor: progress; }
 /* The topics folded by category. */
 .admin .group-toggle { display: block; margin-block-end: 8px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .admin .group-toggle[aria-pressed="true"] { border-color: var(--send-button); background: var(--send-button); color: var(--on-accent); }
@@ -1430,7 +1432,7 @@ ${MARKER}
 const API_URL = "https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec";
 async function call(action, data, token) {
   const response = await fetch(API_URL, {
-    method: 'POST', credentials: 'omit', cache: 'no-store',
+    method: 'POST', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(60000),
     headers: { 'content-type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ ...data, action, token })
   });
@@ -1522,7 +1524,10 @@ function tabs(active) {
 }
 
 async function api(action, data) {
-  const answer = await call(action, data, token).catch(() => { throw new Error('אין חיבור 📡 כדאי לנסות שוב.'); });
+  const answer = await call(action, data, token).catch(error => {
+    // A request that timed out may still have been done.
+    throw new Error(error.name === 'TimeoutError' ? 'אין תשובה מהשרת ⏳ כדאי לרענן ולבדוק מה נשמר.' : 'אין חיבור 📡 כדאי לנסות שוב.');
+  });
   if (answer.ok) return answer;
   if (answer.denied) expel(answer.error);
   throw new Error(answer.error, { cause: answer });
@@ -2134,8 +2139,17 @@ function loadPreview(data, changes, missing, handled) {
     // What the chat calls irrelevant is only offered: the editor ticks it.
     return item.by.length ? { ...item, solved, ticked: solved } : { ...item, irrelevant: true, ticked: false };
   });
-  const forget = async done => {
-    for (const item of done) await api(item.kind === 'search' ? 'missed-delete' : 'report-delete', item.kind === 'search' ? { text: item.text } : { id: item.id });
+  const progress = note('', 'count');
+  // A few at a time: each is one small write, and one after the other they add up to minutes.
+  const forget = async (list, gone = () => {}) => {
+    for (let at = 0; at < list.length; at += 4) {
+      const results = await Promise.allSettled(list.slice(at, at + 4).map(async item => {
+        await api(item.kind === 'search' ? 'missed-delete' : 'report-delete', item.kind === 'search' ? { text: item.text } : { id: item.id });
+        gone();
+      }));
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed) throw failed.reason;
+    }
   };
   const confirm = button('', async () => {
     const steps = [...changes, ...removals()];
@@ -2146,16 +2160,25 @@ function loadPreview(data, changes, missing, handled) {
     let published = 0;
     let current = data.kb;
     const done = new Set();
+    const ticked = items.filter(item => item.ticked);
+    let deleted = 0;
+    const leaving = event => event.preventDefault();
+    window.addEventListener('beforeunload', leaving);
+    problem.textContent = '';
+    progress.textContent = 'כדאי להשאיר את הדף פתוח.';
+    const deleting = () => { confirm.textContent = `מוחקת ${deleted} מתוך ${ticked.length}…`; };
     try {
       await whileBusy(view, async () => {
         for (const step of steps) {
+          confirm.textContent = `מפרסמת ${published + 1} מתוך ${steps.length}…`;
           const change = { ...step, baseVersion: KbEditor.version(current) };
           await api('publish', { change, confirmPersonal: true });
           current = KbEditor.applyChange(current, change);
           published += 1;
           done.add(change.section?.title);
         }
-        await forget(items.filter(item => item.ticked));
+        if (ticked.length) deleting();
+        await forget(ticked, () => { deleted += 1; deleting(); });
       });
       pastedDraft = '';
       flash = steps.length ? 'פרסמתי 🎉 הדיירים יראו את זה תוך כ-10 דקות.' : 'מחקתי ✓';
@@ -2167,9 +2190,14 @@ function loadPreview(data, changes, missing, handled) {
         return item.ticked && own.length && own.every(change => done.has(change.section.title));
       });
       if (published < steps.length) forget(answered).catch(() => {});
-      problem.textContent = `פורסמו ${published} מתוך ${steps.length}. ${error.message}`;
+      problem.textContent = published < steps.length ? `פורסמו ${published} מתוך ${steps.length}. ${error.message}`
+        : `${published ? `הפרסום הצליח (${published}), אבל המחיקה` : 'המחיקה'} נעצרה: נמחקו ${deleted} מתוך ${ticked.length}. ${error.message}`;
       // What was published has moved the content on, so this screen cannot be sent again.
-      if (published) confirm.remove();
+      if (published) confirm.remove(); else refresh();
+      problem.scrollIntoView({ block: 'nearest' });
+    } finally {
+      progress.textContent = '';
+      window.removeEventListener('beforeunload', leaving);
     }
   }, 'wide main');
   // The button and the warnings follow the choice about deletion.
@@ -2205,7 +2233,7 @@ function loadPreview(data, changes, missing, handled) {
           item.kind === 'search' ? `חיפוש: ${item.text}` : `דיווח על ${item.title}: ${item.text}`,
           warning && el('small', { textContent: warning })));
       })),
-    warnings, problem, confirm, button('חזרה לתיקון', () => nav.back()));
+    warnings, confirm, progress, problem, button('חזרה לתיקון', () => nav.back()));
 }
 
 // One download and one way back in: a chat's answer, an edited file and an old backup are all

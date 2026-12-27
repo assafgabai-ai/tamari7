@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-mZMk4UvWL3jqUG/8ngOduFjA5mL5EoOHOKnivY+wPck=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -485,6 +485,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .search-region, .admin, #login, .shade { scrollbar-width: none; }
 .search-region::-webkit-scrollbar, .admin::-webkit-scrollbar, #login::-webkit-scrollbar, .shade::-webkit-scrollbar { display: none; }
 .busy input, .busy textarea, .busy select { opacity: .55; }
+/* The working button keeps its colour: it is telling how far it got. */
+.admin.busy .main:disabled { opacity: 1; cursor: progress; }
 /* The topics folded by category. */
 .admin .group-toggle { display: block; margin-block-end: 8px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .admin .group-toggle[aria-pressed="true"] { border-color: var(--send-button); background: var(--send-button); color: var(--on-accent); }
@@ -1037,7 +1039,7 @@ return { card, appLinks, topicsOf };
 const API_URL = "https://script.google.com/macros/s/AKfycbzH8LguRTPau1VobegpxY_C8ajaibDZ7sj9dT0pqzOT7MvYaFZyTDKk9eJd0YsPqGUl/exec";
 async function call(action, data, token) {
   const response = await fetch(API_URL, {
-    method: 'POST', credentials: 'omit', cache: 'no-store',
+    method: 'POST', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(60000),
     headers: { 'content-type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ ...data, action, token })
   });
