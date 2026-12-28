@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-GLn+nQHiSY4j/3r35G3LvzDFhU2mvJyJh8lKhJeDx5I='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-yY9Yh59fqHUtJcW2Wx8FwocWuKKAVCCvvY4SVKqdAJs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -1577,7 +1577,7 @@ function login(message) {
   if (token) return; // Forward after signing in changes nothing.
   // Its own user name keeps this password apart from the residents' one in the browser. The owner
   // gets another one once the server says who came in, so one phone can keep both codes.
-  const user = el('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'עורך תוכן', hidden: true });
+  const user = el('input', { type: 'text', name: 'username', autocomplete: 'username', value: "תמרי'ס - עורך תוכן", hidden: true });
   const code = el('input', { id: 'code', name: 'password', type: 'password', autocomplete: 'current-password', autocapitalize: 'off', spellcheck: false, maxLength: 64, required: true });
   const enter = el('button', { type: 'submit', textContent: 'כניסה', className: 'enter' });
   const form = el('form', { className: 'login-form' }, el('label', { htmlFor: 'code', textContent: 'הקוד האישי שלך' }), user, code, enter, message && note(message, 'bad'));
@@ -1593,7 +1593,7 @@ function login(message) {
         me = await api('me');
       });
       // Set while the form is still on the page: the browser saves what it holds when it goes.
-      user.value = me.owner ? 'אדמין' : 'עורך תוכן';
+      user.value = me.owner ? "תמרי'ס - אדמין" : "תמרי'ס - עורך תוכן";
       keep(token);
       logout.hidden = false;
       nav.unwind(0, home);
