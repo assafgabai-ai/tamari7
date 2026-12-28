@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-hO/vFR0zalUqPsHB0NzNxivGAFF1Sm6Mk+XS3zRQ32o='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-Rf04Oo+UaSUFMemez8wia/1QeWEm7KY8BShzzn0IQ2w='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -1332,7 +1332,7 @@ const THANKS = 'תודה! העברתי לתיקון 🙏🏽';
 // Under every topic: the resident writes what it should say, and an editor decides.
 function wrongInfo(section) {
   const box = element('div', { className: 'report-info' });
-  const close = () => box.replaceChildren(button('🚩 משהו כאן לא נכון?', open, 'quiet-link'));
+  const close = () => box.replaceChildren(button('🚩 יש כאן מידע שגוי?', open, 'quiet-link'));
   const open = () => {
     if (!alive()) return;
     const text = element('textarea', { rows: 3, maxLength: 200 });
@@ -1369,7 +1369,7 @@ function wrongAnswer(text, found) {
     const sent = await sendReport({ text, key: reportKey(text), wanted: section.title });
     status.textContent = sent ? THANKS : 'לא הצלחתי לשלוח את הבחירה, אין חיבור 📡';
   };
-  const report = button('לא זה מה שחיפשתי', async () => {
+  const report = button('😡 לא מצאתי את מה שרציתי', async () => {
     if (!alive()) return;
     report.disabled = true;
     failed.textContent = '';
