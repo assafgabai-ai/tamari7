@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-6W73SRMg6bJfaakGC4bZCpD5X7o7KaFruJkjRnIKeik='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-d0qWmcuVYBcXTOQQ3kRcZe5WynjiAwZxgxj4BiNXjlE='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
@@ -1989,9 +1989,16 @@ async function historyScreen() {
   tabs(historyScreen);
   const items = await fetched(historyScreen, () => api('history').then(answer => answer.items), listSkeleton());
   if (!items) return;
+  const problem = note('', 'bad');
+  const clear = button('ניקוי היסטוריה', async () => {
+    if (!window.confirm('אחרי הניקוי אי אפשר לבטל שינויים קודמים. למחוק?')) return;
+    try { await api('history-clear'); historyScreen(); }
+    catch (error) { problem.textContent = error.message; }
+  }, 'small');
   show(heading('שינויים אחרונים'),
     note(items.length ? 'לחיצה על שינוי מציגה את הפרטים. נשמרים 20 האחרונים.' : 'עוד לא פורסם דבר.'),
-    ...items.map(item => tapRow(changeName(item), when(item), guard(() => nav.push(() => changeScreen(item.id))), kindOf(item))));
+    ...items.map(item => tapRow(changeName(item), when(item), guard(() => nav.push(() => changeScreen(item.id))), kindOf(item))),
+    ...(me.owner && items.length ? [problem, clear] : []));
   tabs(historyScreen);
 }
 
