@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-yY9Yh59fqHUtJcW2Wx8FwocWuKKAVCCvvY4SVKqdAJs='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-rAaOQKuHS4Dws2RUWhopbLwmnMLGVeRO+YK3F+nWyQQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -1817,7 +1817,7 @@ function openForm(data, section) {
       field('כותרת', bind(el('input', { maxLength: 80 }), 'title')),
       contentField(bind(el('textarea', { id: 'content-text', rows: 8, maxLength: 3000 }), 'text'), titles),
       el('details', {}, el('summary', { textContent: 'עזרה לחיפוש (לא חובה)' }),
-        field('מילים שדיירים עשויים לחפש (מופרדות בפסיק)', bind(el('input', { maxLength: 300 }), 'words'))),
+        field('מילים שדיירים עשויים לחפש (מופרדות בפסיק)', bind(el('textarea', { rows: 2, maxLength: 300 }), 'words'))),
       validity(draft),
       section && directLink(),
       ...problems.map(p => note(p, 'bad')),
