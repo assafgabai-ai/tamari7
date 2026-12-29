@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-rAaOQKuHS4Dws2RUWhopbLwmnMLGVeRO+YK3F+nWyQQ='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-6W73SRMg6bJfaakGC4bZCpD5X7o7KaFruJkjRnIKeik='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -2019,6 +2019,8 @@ async function changeScreen(id) {
 
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
 const DONE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const EYE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
 
 // The clipboard API is refused in some embedded browsers; the older command still works there.
 async function copyText(text) {
@@ -2032,7 +2034,22 @@ async function copyText(text) {
   }
 }
 
-function copyRow(code, ...extra) {
+// Stars instead of the code, always the same number so its length is not given away. The button
+// shows and hides it; copying works either way.
+function secret(code) {
+  const text = el('b', { dir: 'ltr' });
+  const eye = button('', () => set(eye.ariaPressed !== 'true'), 'icon-button');
+  const set = shown => {
+    text.textContent = shown ? code : '******';
+    eye.innerHTML = shown ? EYE_OFF_ICON : EYE_ICON;
+    eye.ariaPressed = String(shown);
+    eye.ariaLabel = eye.title = shown ? 'הסתרת הקוד' : 'הצגת הקוד';
+  };
+  set(false);
+  return [text, eye];
+}
+
+function copyRow(code, { hidden = false } = {}, ...extra) {
   const failed = note('', 'bad');
   const copy = button('', async () => {
     if (!await copyText(code)) { failed.textContent = 'לא הצלחתי להעתיק. אפשר לסמן ולהעתיק ידנית.'; return; }
@@ -2042,9 +2059,10 @@ function copyRow(code, ...extra) {
   }, 'icon-button');
   copy.innerHTML = COPY_ICON;
   copy.ariaLabel = copy.title = 'העתקת הקוד';
-  return el('div', { className: 'code' }, el('b', { textContent: code, dir: 'ltr' }), copy, ...extra, failed);
+  const shown = hidden ? secret(code) : [el('b', { textContent: code, dir: 'ltr' })];
+  return el('div', { className: 'code' }, ...shown, copy, ...extra, failed);
 }
-const codeLine = code => copyRow(code, el('small', { textContent: 'מוצג רק עכשיו.' }));
+const codeLine = code => copyRow(code, {}, el('small', { textContent: 'מוצג רק עכשיו.' }));
 
 // Everyone who can come in: the residents' shared code, always on screen, the editors and the owner.
 async function usersScreen(problem, done) {
@@ -2064,7 +2082,7 @@ async function usersScreen(problem, done) {
   show(heading('משתמשים'), typeof problem === 'string' && note(problem, 'bad'), typeof done === 'string' && note(done, 'good'),
     el('div', { className: 'row user' },
       el('span', {}, 'דייר', el('small', { textContent: 'קוד אחד לכל הדיירים, לקריאה בלבד' })),
-      code ? copyRow(code) : el('small', { textContent: 'עוד לא נקבע קוד' }),
+      code ? copyRow(code, { hidden: true }) : el('small', { textContent: 'עוד לא נקבע קוד' }),
       el('div', { className: 'pair' }, button('החלפת קוד', guard(() => nav.push(residentCodeScreen)), 'small'))),
     ...items.map(({ id, name, blocked }) => el('div', { className: 'row user' },
       el('span', {}, name, el('small', { textContent: blocked ? 'עורך תוכן · מושהה' : 'עורך תוכן · פעיל', className: blocked ? 'bad' : '' })),
