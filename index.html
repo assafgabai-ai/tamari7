@@ -2,7 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-Rf04Oo+UaSUFMemez8wia/1QeWEm7KY8BShzzn0IQ2w='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-8L7HClF8D6qv4v5626J1RKCR0MQ5x4SSOZfQXxQoCfI='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f4f5">
@@ -512,7 +513,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
   <main class="shell">
     <header class="topbar"><div class="brand-mark" aria-hidden="true">🌴</div><div><p class="eyebrow">תמרי'ס</p><h1>מידע לדיירים</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button><button id="theme" class="theme-toggle" type="button"></button></header>
     <section id="login" aria-labelledby="login-title">
-      <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input type="text" name="username" autocomplete="username" value="תמרי'ס - דייר" hidden><input id="access-code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p></form>
+      <form id="access-form" class="login-form"><label id="login-title" for="access-code">קוד כניסה</label><input type="text" name="username" autocomplete="username" value="תמרי'ס - דייר" hidden><input id="access-code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required maxlength="64"><button class="enter" type="submit">כניסה</button><p class="error" id="login-error" role="alert"></p><small class="privacy-hint centered">בלי הרשמה ובלי מעקב. חיפוש בלי תשובה ודיווח על טעות נשמרים אצל הצוות, אז לא כותבים בהם שמות.</small></form>
     </section>
     <section id="app" class="search-region" hidden aria-label="חיפוש מידע על הבניין">
       <nav id="topics" class="topics" aria-label="נושאים"></nav>
@@ -1313,7 +1314,7 @@ function render() {
 function reportMissed(text, sentNote) {
   if (!KbSearch.terms(text).length) return;
   const send = () => reportOnce('none', { text }).then(sent => {
-    if (sent) sentNote.textContent = 'העברתי את השאלה לצוות כדי לבדוק מה לא עבד. לא שלחתי פרטים מזהים 🙏🏽';
+    if (sent) sentNote.textContent = 'העברתי את החיפוש לצוות כדי לבדוק מה לא עבד, בלי השם שלכם 🙏🏽';
   });
   if (submitted) send();
   else reportTimer = setTimeout(send, REPORT_AFTER_MS - DEBOUNCE_MS);
