@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-d0qWmcuVYBcXTOQQ3kRcZe5WynjiAwZxgxj4BiNXjlE='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOdLWYVMddMMpqrDTXeJICQArICvMKuI96CcFTlixtY=' 'sha256-0juIB3BUAZ6g6w269kAUi2z9Fw2lAIY2Jzft1uf9qas=' 'sha256-bnD8NJYx0629xhhKUvlaHfnZpoz7fYQ1SHk+ZchgiZM=' 'sha256-76pQjxsyD9XmX2E9w1vjUYMgWbdTv1wwG/aVXZHotJo=' 'sha256-2TZHlRUXnGADUD0D7NFdk9S5PwvjFd9U09FRTUZDQjk=' 'sha256-240b1+C0iCJMYyVezTPa0Te2VJfkAYlDXdn3Oe1I5VQ=' 'sha256-nh989PdzD1GFAs+ywLHsrfIEEP2nuhYcD7yVZMvRFFY=' 'sha256-LCPTjLgSzrZ+0ijCLi2u6W5UD60X41fANdpcu1FobIc=' 'sha256-d0qWmcuVYBcXTOQQ3kRcZe5WynjiAwZxgxj4BiNXjlE=' 'sha256-ZDyAUSuxeIXQNQKrtwWMmPzq8B4A2qw5PFHkSzhdUxM='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
@@ -398,6 +398,17 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 /* The app's name, over the title of both pages. */
 .topbar .eyebrow { color: var(--text); font-size: 14px; font-weight: 400; line-height: 1.2; }
 
+/* The ⓘ beside the name: a finger-sized target that adds no height to the header. */
+.about-open { width: 32px; height: 32px; margin-block: -9px; margin-inline-start: 2px; padding: 0; display: inline-grid; place-items: center; vertical-align: middle; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.about-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.about { width: min(280px, calc(100% - 48px)); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); }
+.about form { display: grid; gap: 12px; padding: 18px; }
+.about h2 { margin: 0; font-size: 18px; }
+.about dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+.about dt { color: var(--muted); }
+.about dd { margin: 0; text-align: end; }
+.about-close { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 12px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+
 /* The residents' title stays on one line beside the sign-out button. */
 .shell:has(> #app) .topbar h1 { font-size: 24px; font-weight: 700; white-space: nowrap; }
 
@@ -511,10 +522,13 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div class="brand-mark" aria-hidden="true">🌴</div><div><p class="eyebrow">תמרי'ס</p><h1>ניהול תוכן</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button><button id="theme" class="theme-toggle" type="button"></button></header>
+    <header class="topbar"><div class="brand-mark" aria-hidden="true">🌴</div><div><p class="eyebrow">תמרי'ס<button id="about-open" class="about-open" type="button" aria-label="גרסה"><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></p><h1>ניהול תוכן</h1></div><button id="logout" class="logout" type="button" hidden>התנתקות</button><button id="theme" class="theme-toggle" type="button"></button></header>
     <div class="admin-wrap"><section id="view" class="admin" aria-live="polite"></section><button id="fab" class="fab" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <nav id="tabs" class="tabs" aria-label="ניווט" hidden></nav>
   </main>
+  <dialog id="about" class="about" aria-labelledby="about-title">
+    <form method="dialog"><h2 id="about-title">גרסה</h2><dl><dt>אתר</dt><dd id="site-version" dir="ltr"></dd><dt>שרת</dt><dd id="server-version" dir="auto" aria-live="polite"></dd></dl><button class="about-close">סגירה</button></form>
+  </dialog>
 <script>
 'use strict';
 // Browser-side KB search. Also loaded by node --test.
@@ -2330,6 +2344,27 @@ async function resume() {
 
 try { token = sessionStorage.getItem(SESSION) || ''; } catch { token = ''; }
 if (token) resume(); else nav.unwind(0, () => login());
+</script>
+<script>
+'use strict';
+// The ⓘ beside the app's name: which build this page is, and which one the server runs.
+{
+  const dialog = document.querySelector('#about');
+  const server = dialog.querySelector('#server-version');
+  dialog.querySelector('#site-version').textContent = "30/12/2026 · 90d928b";
+  document.querySelector('#about-open').addEventListener('click', async () => {
+    server.textContent = 'בודקת…';
+    dialog.showModal();
+    try {
+      const answer = await call('version');
+      server.textContent = answer.version || 'לא זמינה';
+    } catch {
+      server.textContent = 'לא זמינה';
+    }
+  });
+  // A press outside the box lands on the dialog itself.
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+}
 </script>
 </body>
 </html>
